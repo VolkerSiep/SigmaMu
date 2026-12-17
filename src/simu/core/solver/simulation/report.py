@@ -5,8 +5,8 @@ from simu import Quantity
 from simu.core.utilities.types import NestedMutMap
 
 
-type PropertyFunction = Callable[[Sequence[float]], NestedMutMap[Quantity]]
-"""A function to calculate model properties from a flat state vector"""
+type PropertyFunction = Callable[[], NestedMutMap[Quantity]]
+"""A function to calculate model properties on demand"""
 
 @dataclass
 class SimulationSolverIterationReport:
@@ -91,5 +91,5 @@ class SimulationSolverReport:
         the :attr:`final_state` attribute. For larger models, this causes
         noticeable computational effort. For this reason, this evaluation is
         only done on demand."""
-        return self.prop_func(self.final_state)
+        return self.prop_func()
 

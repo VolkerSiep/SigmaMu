@@ -15,7 +15,6 @@ def load_definition():
 def fit(models, definition):
     solver = ThermoFitSolver(models, thermo_source, epsilon_q=1e-7)
     result = solver.solve(definition)
-    print(result.final_parameters)
     return result.final_parameters
 
 def evaluate(models, definition, parameters):

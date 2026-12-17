@@ -2,8 +2,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
 from numpy import array, squeeze
-from numpy.linalg import solve
-from casadi import SX, vertcat, jacobian, Function, jtimes
+from casadi import SX, vertcat, jacobian, Function, jtimes, solve, DM
 from simu.core.utilities.structures import flatten_dictionary
 
 
@@ -19,9 +18,9 @@ REL_TOL = 1e-8
 
 
 def __define_functions(frame: ThermoFrame, parameters: NestedMap[Quantity],
-                      initial_state: InitialState) -> (Function, Function):
+                      initial_state: InitialState) -> tuple[Function, Function]:
     x = SX.sym("x", len(frame.species) + 2)
-    result = frame(x, parameters, squeeze_results=False)
+    result = frame(x, parameters)
     props = result["props"]
 
     t_res = (props["T"] / initial_state.temperature).to("").m - 1
@@ -51,13 +50,13 @@ def refine_initial_state(
         initial_state: InitialState,
         estimate: Sequence[float]) -> Sequence[float]:
     r"""
-    The strategy for initialising thermodynamic models relies on the demand that
+    The strategy for initializing thermodynamic models relies on the demand that
     all models can provide an estimate of their initial state based on
     temperature, pressure, and molar quantities, such that a Newton-Raphson
     solver, respecting the model's domain boundaries, will find a refinement to
     exactly meet the specified :math:`T, p, \vec n` specifications.
 
-    This function implements the specialised version of the solver, refining the
+    This function implements the specialized version of the solver, refining the
     initial estimate into a converged result.
 
     :param frame: The thermodynamic model
@@ -75,11 +74,12 @@ def refine_initial_state(
     order to allow for arbitrary internal state definitions.
     """
     f_r, f_a = __define_functions(frame, parameters, initial_state)
+    estimate = DM(estimate)
     for iteration in range(30):
         r, dr_dx = f_r(estimate)
         if r.T @ r < REL_TOL ** 2:
             break
-        dx = -squeeze(solve(dr_dx, r))
+        dx = -solve(dr_dx, r)
         a = squeeze(array(f_a(estimate, dx)))
         a = a[0 < a]
         if len(a):
@@ -89,4 +89,4 @@ def refine_initial_state(
     else:
         msg = "State estimate not sufficiently close for convergence"
         raise ValueError(msg)
-    return estimate
+    return estimate.nonzeros()
