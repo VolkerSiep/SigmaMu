@@ -63,7 +63,7 @@ class Quantity(_Q):
         return super().__add__(other)
 
     def __radd__(self, other) -> Quantity:
-        return super().__radd__(other)
+        return super().__add__(other)
 
     def __sub__(self, other) -> Quantity:
         return super().__sub__(other)
@@ -77,7 +77,7 @@ class Quantity(_Q):
     def __rmul__(self, other) -> Quantity:
         return super().__rmul__(other)
 
-    def __matmul__(self, other):
+    def __matmul__(self, other) -> Quantity:
         try:
             factor = other.magnitude
             unit = self.units * other.units
@@ -86,7 +86,7 @@ class Quantity(_Q):
             factor = other
         return Quantity(self.m @ factor, unit)
 
-    def __rmatmul__(self, other):
+    def __rmatmul__(self, other) -> Quantity:
         try:
             factor = other.magnitude
             unit = self.units * other.units

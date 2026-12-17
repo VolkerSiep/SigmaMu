@@ -134,11 +134,14 @@ class StateDump(BaseModel):
 
     @field_validator("thermo", mode="before")
     def validate_thermo(cls, value: Map[Any]) -> Map[Any]:
-        def traverse(val):
+        def traverse(val) -> Map[Any] | SingleStateDump:
             if set(val.keys()) == {"T", "p", "n"}:
                 return SingleStateDump.model_validate(val)
             return {k: traverse(v) for k, v in val.items()}
-        return traverse(value)
+
+        result = traverse(value)
+        assert not isinstance(result, SingleStateDump)
+        return result
 
     @field_validator("non_canonical", mode="before")
     def validate_non_canonical(cls, value: Map[Any] | None) -> Map[Any]:

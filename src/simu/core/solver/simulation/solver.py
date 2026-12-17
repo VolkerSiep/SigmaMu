@@ -16,7 +16,6 @@ from simu.core.utilities.output import ProgressTableOutput
 from simu.core.utilities.types import Map, NestedMap, NestedMutMap
 from simu.core.utilities.errors import IterativeProcessInterrupted
 from simu.core.utilities.quantity import SymbolQuantity, Quantity
-from simu.core.utilities.structures import unflatten_dictionary
 from simu.core.utilities.qstructures import FlatQDictionary
 from simu.core.utilities.qfunction import QFunction
 
@@ -62,7 +61,7 @@ class SimulationSolver:
 
     def __init__(self, model: NumericHandler,
                  config: SimulationSolverConfig | None = None, **options: Any):
-        """On construction, the solver object requires a
+        """On construction, the solver object requires an
         :class:`~simu.NumericHandler` object. The solver object can then be
         reused for multiple solver runs, for instance with variable parameter
         values (sensitivity study).
@@ -119,7 +118,6 @@ class SimulationSolver:
             # callback
             if config.call_back_iter is not None:
                 assert self._x is not None
-                assert self._funcs is not None
                 cb_result = config.call_back_iter(
                     iter_report, array(self._x),
                     lambda: self._funcs.f_y(self._model_parameters)
@@ -134,7 +132,6 @@ class SimulationSolver:
             self._model.retain_state(array(self._x),
                                      param[NHKeys.THERMO_PARAMS])
 
-        assert self._funcs is not None
         return SimulationSolverReport(
             iterations=reports,
             final_state=array(self._x),
@@ -307,7 +304,7 @@ def construct_extended_arguments(model: NumericHandler) -> NestedMap[Quantity]:
     vectors = args[NHKeys.VECTORS]
     dx_sym = SymbolQuantity(
         "dx", "dimensionless",
-        ["dx_{i:05d}" for i in range(size)]
+        [f"dx_{i:05d}" for i in range(size)]
     )
     return {
         NHKeys.MODEL_PARAMS: args[NHKeys.MODEL_PARAMS],

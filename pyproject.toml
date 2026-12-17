@@ -70,7 +70,6 @@ dev = [
     "pandas",
     "pandas-stubs",
     "scipy-stubs",
-    "scipy-stubs"
 ]
 
 [tool.setuptools]
