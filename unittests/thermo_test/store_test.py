@@ -1,5 +1,5 @@
 from pytest import raises
-from pint import DimensionalityError, UndefinedUnitError
+from pint import DimensionalityError, UndefinedUnitError, DefinitionSyntaxError
 
 from simu import ThermoParameterStore, StringDictThermoSource, SpeciesDefinition
 from simu.app.thermo.factories import ThermoStructure, RegThermoFactory
@@ -56,7 +56,7 @@ def test_thermo_source_try_nonleaf():
 def test_thermo_source_try_non_quantity():
     struct = {"T": {"H2O": "Bite me!", "NH3": "200 K"},
               "p": {"H2O": "10 bar", "NH3": "20 atm"}}
-    with raises(UndefinedUnitError):
+    with raises(DefinitionSyntaxError):
         _ = StringDictThermoSource(struct)
 
 

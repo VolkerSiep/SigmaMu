@@ -21,7 +21,26 @@ Formula parser
 .. autoclass:: simu.core.utilities.molecules.FormulaParser
     :members:
 
-FlatDictionary
---------------
-.. autoclass:: simu.core.utilities.structures.FlatDictionary
+FlatQDictionary
+---------------
+.. autoclass:: simu.core.utilities.qstructures.FlatQDictionary
     :members:
+
+Auxiliary functions on structures
+=================================
+
+flatten_dictionary
+------------------
+.. autofunction:: simu.core.utilities.structures.flatten_dictionary
+
+unflatten_dictionary
+--------------------
+.. autofunction:: simu.core.utilities.structures.unflatten_dictionary
+
+path_to_flat_key
+----------------
+.. autofunction:: simu.core.utilities.structures.path_to_flat_key
+
+nested_map
+----------
+.. autofunction:: simu.core.utilities.structures.nested_map

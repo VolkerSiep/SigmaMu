@@ -2,150 +2,28 @@
 of the top model instance."""
 
 # std lib
-from abc import ABC, abstractmethod
-from typing import Optional, Any
-from collections.abc import Callable, Sequence
-from enum import StrEnum, auto
+from collections.abc import Sequence
 from copy import deepcopy
 
 # external
 from numpy import array, hstack, squeeze, asarray
 from casadi import vertcat, SX
 from pint import Unit
-from pydantic import BaseModel, field_validator, Field, ConfigDict
 
 # internal
+from simu.core.numeric.modelvisitor import (
+    fetch_data, fetch_thermo_stores)
 from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.qfunction import QFunction
 from simu.core.utilities.structures import (
-    flatten_dictionary, unflatten_dictionary, FLATTEN_SEPARATOR)
-from simu.core.utilities.qstructures import (
-    QuantityDict, quantity_dict_to_strings)
-from simu.core.thermo.parameters import ThermoParameterStore
-from simu.core.thermo.state import InitialState
-from simu.core.utilities.types import NestedMap, NestedMutMap, Map, MutMap
+    flatten_dictionary, unflatten_dictionary)
+from simu.core.utilities.types import NestedMap, NestedMutMap, MutMap
 from simu.core.utilities.errors import DataFlowError
-from simu.core.utilities.pydantic_types import PTemperature, PPressure, PAmount
+from simu.core.numeric.filter import PropertyFilter
+from simu.core.numeric.keys import NHKeys
+from simu.core.numeric.state import StateHandler
+
 from .base import ModelProxy
-
-
-class PropertyFilter(ABC):
-    def filter(self, properties: Map[Quantity | QuantityDict]) \
-            -> Map[Quantity | QuantityDict]:
-        """On filtering, this method receives the thermodynamic properties
-        of a material as a mapping with keys as strings, representing the
-        property name. The values are either scalar quantities or a
-        quantity dictionary in case of non-scalar properties.
-        """
-        def filter_subkeys(key: str, sub_props: Quantity | QuantityDict
-                           ) -> Quantity | QuantityDict:
-            if isinstance(sub_props, Quantity):
-                return sub_props
-            return QuantityDict({
-                sub_key: value for sub_key, value in sub_props.items()
-                if self.keep_property(key, sub_key)
-            })
-
-        return {
-            key: filter_subkeys(key, value) for key, value in properties.items()
-            if self.keep_property(key)
-        }
-
-    @abstractmethod
-    def keep_property(self, name: str, sub_key: str | None = None) -> bool:
-        """Abstract method to decide whether a material property shall be
-        included in the results of the process model.
-
-        In case of non-scalar properties, the method is first called for the
-        property itself without providing any ``sub_key``. Only if this call
-        is answered with ``True``, the method is called again for each
-        existing ``sub_key``.
-
-        :param name: The name of the property
-        :param sub_key: If the property is a non-scalar entity, the ``subkey``
-          contains the identifier of the element, for instance the species name
-          in case of mole flows or chemical potentials.
-        """
-        ...
-
-
-class NHKeys(StrEnum):
-    """Enumeration class to address sections in data structures related to
-    the :class:`NumericHandler` class."""
-    THERMO_PARAMS = auto()
-    """Top level key in argument structure, addressing thermodynamic parameters.
-    """
-
-    MODEL_PARAMS = auto()
-    """Top level key in argument structure, addressing process model parameters.
-    """
-
-    THERMO_PROPS = auto()
-    """Top level key in result structure, addressing thermodynamic (or material)
-    properties.
-    """
-
-    MODEL_PROPS = auto()
-    """Top level key in result structure, addressing process model properties.
-    """
-
-    RESIDUALS = auto()
-    """Top level key in result structure, addressing model residuals, and 
-    sub-key in ``vectors`` section of result structure, containing a vector of
-    dimensionless residuals, normalized by their tolerances.
-    """
-
-    STATES = auto()
-    """Sub-key in ``vectors`` section of argument structure, containing a vector
-    of thermodynamic state variables.
-    """
-
-    BOUNDS = auto()
-    """Top level key in result structure, addressing model bounds, and 
-    sub-key in ``vectors`` section of result structure, containing a lumped 
-    vector of all bounds.
-    """
-
-    DELTA_STATES = auto()
-    """Sub-key in ``vectors`` section of argument structure, containing a vector
-    of changes in thermodynamic state variables. This key only exists internally
-    during a solving process.
-    """
-
-    VECTORS = auto()
-    """Top level key in both argument and result structure, pointing to
-    vectorized data for efficient numerical treatment."""
-
-    def __repr__(self):
-        return f"'{self.value}'"
-
-
-class SingleStateDump(BaseModel):
-    T: PTemperature
-    p: PPressure
-    n: Map[PAmount]
-
-    model_config = ConfigDict(arbitrary_types_allowed=True, extra='forbid')
-
-
-class StateDump(BaseModel):
-    thermo: Map[Any]
-    non_canonical: Map[Any] | None = Field(default=None)
-
-    @field_validator("thermo", mode="before")
-    def validate_thermo(cls, value: Map[Any]) -> Map[Any]:
-        def traverse(val) -> Map[Any] | SingleStateDump:
-            if set(val.keys()) == {"T", "p", "n"}:
-                return SingleStateDump.model_validate(val)
-            return {k: traverse(v) for k, v in val.items()}
-
-        result = traverse(value)
-        assert not isinstance(result, SingleStateDump)
-        return result
-
-    @field_validator("non_canonical", mode="before")
-    def validate_non_canonical(cls, value: Map[Any] | None) -> Map[Any]:
-        return {} if value is None else value
 
 
 class NumericHandler:
@@ -176,6 +54,7 @@ class NumericHandler:
         self.options = {
             "port_properties": port_properties
         }
+        self.state_handler = StateHandler(model)
         self.model = model
         self._property_filter = property_filter
         # the name vectors of vector arguments
@@ -237,20 +116,7 @@ class NumericHandler:
         processing.
 
         """
-        def fetch_initial_states(model: ModelProxy) -> NestedMutMap[Quantity]:
-            """fetch material states from a specific model"""
-            mat_proxy = model.materials
-            return {k: m.initial_state.to_dict(m.species)
-                    for k, m in mat_proxy.handler.items()
-                    if k not in mat_proxy}
-
-        thermo =  self.__fetch(self.model, fetch_initial_states, "state")
-        # TODO: when non-canonical states are implemented, collect them here.
-
-        return quantity_dict_to_strings(
-            {"thermo": thermo,
-             "non-canonical": {}}
-        )
+        return self.state_handler.get_state()
 
     def set_property_filter(self, property_filter: PropertyFilter):
         """Set a property filter an the existing instance. This triggers a new
@@ -280,51 +146,8 @@ class NumericHandler:
           states that are not present in the model (value = ``extra``) and
           states that were not given as part of ``state`` (value = ``missing``)
         """
-        def mk_new_path(path: str, name: str) -> str:
-            name = name.replace(FLATTEN_SEPARATOR, rf"\{FLATTEN_SEPARATOR}")
-            return name if not path else f"{path}{FLATTEN_SEPARATOR}{name}"
-
-        def traverse(model: ModelProxy, state_part: NestedMap[SingleStateDump],
-                     path: str):
-            # process local material objects
-            all_names = set()
-            for name, material in model.materials.handler.items():
-                if name in model.materials:
-                    continue
-                new_path = mk_new_path(path, name)
-                all_names.add(name)
-                try:
-                    new_part = state_part[name]
-                except KeyError:
-                    if not allow_missing:
-                        raise
-                    result[new_path] = "missing"
-                else:
-                    material.initial_state = \
-                        InitialState.from_dict(new_part.model_dump(),
-                                               material.species)
-
-            # traverse down into model hierarchy
-            for name, proxy in model.hierarchy.handler.items():
-                all_names.add(name)
-                new_path = mk_new_path(path, name)
-                new_part = state_part.get(name, {})
-                traverse(proxy, new_part, new_path)
-
-            # detect states that are not defined in model
-            for name in state_part.keys():
-                new_path = mk_new_path(path, name)
-                if not name in all_names:
-                    if not allow_extra:
-                        msg = f"{new_path} not found in model structure"
-                        raise KeyError(msg)
-                    result[new_path] = "extra"
-
         self.__arguments = {}  # force reread
-        result = {}
-        state_valid = StateDump.model_validate(state)
-        traverse(self.model, state_valid.thermo, "")
-        return unflatten_dictionary(result)
+        return self.state_handler.set_state(state, allow_missing, allow_extra)
 
 
     def retain_state(self, state: Sequence[float],
@@ -382,10 +205,10 @@ class NumericHandler:
         :param key: The name to be used for the parameter set
         :param definition: The parameters to be extracted
         """
-        def traverse(parameters: NestedMap[str],
+        def traverse(parameters: NestedMap[str] | str,
                      symbols: NestedMutMap[Quantity],
                      arguments: NestedMutMap[Quantity]) -> \
-                (Sequence[str], Sequence[SX], Sequence[float]):
+                tuple[Sequence[str] | None, Sequence[SX] | None, Sequence[float] | None]:
             """recursively go through struct, extract and remove both values
             and symbols."""
             try:
@@ -435,7 +258,7 @@ class NumericHandler:
         be dimensionless."""
         def traverse(properties: NestedMap[str],
                      symbols: NestedMap[Quantity]) -> \
-                (Sequence[str], Sequence[SX]):
+                tuple[Sequence[str] | None, Sequence[SX] | None]:
             """Recursively go through property struct, collect symbols, and
             convert them into desired units."""
             try:
@@ -476,7 +299,6 @@ class NumericHandler:
         For child models, only the free parameters are collected.
         """
         mod = self.model
-        fetch = self.__fetch
         to_vector = self.__to_vector
 
         def fetch_material_states(model: ModelProxy) -> NestedMutMap[Quantity]:
@@ -491,20 +313,20 @@ class NumericHandler:
 
         def fetch_store_param(model: ModelProxy) -> NestedMap[Quantity]:
             """fetch thermodynamic parameters from the stores"""
-            stores = self.__fetch_thermo_stores(model)
+            stores = fetch_thermo_stores(model)
             names = {store.name for store in stores}
             if len(names) < len(stores):
                 raise ValueError("When using multiple ThermoPropertyStores, "
                                  "they have to have unique names")
             return {store.name: store.get_all_symbols() for store in stores}
 
-        states_struct = fetch(mod, fetch_material_states, "state")
+        states_struct = fetch_data(mod, fetch_material_states, "state")
         states,  state_names = to_vector(states_struct)
         self.__vec_arg_names[NHKeys.STATES] = state_names
 
         return {
             NHKeys.THERMO_PARAMS: fetch_store_param(mod),
-            NHKeys.MODEL_PARAMS: fetch(mod, fetch_parameters, "parameter"),
+            NHKeys.MODEL_PARAMS: fetch_data(mod, fetch_parameters, "parameter"),
             NHKeys.VECTORS: {
                 NHKeys.STATES: states,
             }
@@ -569,23 +391,22 @@ class NumericHandler:
                     if ports or k not in mat_proxy}
 
         mod = self.model
-        fetch = self.__fetch
         to_vector = self.__to_vector
 
-        residual_structure = fetch(mod, lambda x: fetch_residuals(x, True),
-                                   "normalised residual")
-        bounds_structure = fetch(mod, fetch_bounds, "bound")
+        residual_structure = fetch_data(mod, lambda x: fetch_residuals(x, True),
+                                        "normalised residual")
+        bounds_structure = fetch_data(mod, fetch_bounds, "bound")
         residuals, residual_names = to_vector(residual_structure)
         bounds, bound_names = to_vector(bounds_structure)
         self.__vec_res_names[NHKeys.RESIDUALS] = residual_names
         self.__vec_res_names[NHKeys.BOUNDS] = bound_names
         return {
             NHKeys.MODEL_PROPS:
-                fetch(mod, fetch_mod_props, "model property"),
+                fetch_data(mod, fetch_mod_props, "model property"),
             NHKeys.THERMO_PROPS:
-                fetch(mod, fetch_thermo_props, "thermo property"),
+                fetch_data(mod, fetch_thermo_props, "thermo property"),
             NHKeys.RESIDUALS:
-                fetch(mod, lambda x: fetch_residuals(x, False), "residual"),
+                fetch_data(mod, lambda x: fetch_residuals(x, False), "residual"),
             NHKeys.VECTORS: {
                 NHKeys.RESIDUALS: residuals,
                 NHKeys.BOUNDS: bounds
@@ -623,19 +444,18 @@ class NumericHandler:
 
         def fetch_store_param() -> NestedMap[Quantity]:
             """fetch thermodynamic parameter values from the stores"""
-            stores = NumericHandler.__fetch_thermo_stores(self.model)
+            stores = fetch_thermo_stores(self.model)
             names = {store.name for store in stores}
             if len(names) < len(stores):
                 raise ValueError("When using multiple ThermoPropertyStores, "
                                  "they have to have unique names")
             return {store.name: store.get_all_values() for store in stores}
 
-        fetch = self.__fetch
         to_vector = self.__to_value_vector
 
-        states = to_vector(fetch(self.model, fetch_states, "state"))[0]
-        model_param = fetch(self.model, lambda m: m.parameters.values,
-                            "parameter")
+        states = to_vector(fetch_data(self.model, fetch_states, "state"))[0]
+        model_param = fetch_data(self.model, lambda m: m.parameters.values,
+                                 "parameter")
         return {
             NHKeys.VECTORS: {
                 NHKeys.STATES: states,
@@ -661,49 +481,3 @@ class NumericHandler:
             return Quantity(hstack(raw)), list(flat.keys())
         else:
             return Quantity(array([])), []
-
-
-    @staticmethod
-    def __fetch(
-            root: ModelProxy,
-            func: Callable[[ModelProxy], NestedMutMap[Quantity]],
-            typ: str,
-            path: Optional[Sequence[str]] = None) -> NestedMutMap[Quantity]:
-        """Drill recursively into child models to collect all data. The result
-        is a nested dictionary, such that name clashes between child models and
-        parameters are not permitted and will raise a ``ValueError``.
-        """
-        call_self = NumericHandler.__fetch
-        if path is None:
-            path = []
-        result: NestedMutMap[Quantity] = func(root)
-        for name, proxy in root.hierarchy.handler.items():
-            if name in result:
-                context = ".".join(path)
-                msg = f"Child model / {typ} name clash:" \
-                    f"'{name}' in {context}"
-                raise ValueError(msg)
-            res_i = call_self(proxy, func, typ, path + [name])
-            if res_i:
-                result[name] = res_i
-        return result
-
-    @staticmethod
-    def __traverse(
-            root: ModelProxy,
-            func: Callable[[ModelProxy], None]):
-        """Drill recursively into child modules to perform some action."""
-        call_self = NumericHandler.__traverse
-        func(root)
-        for name, proxy in root.hierarchy.handler.items():
-            call_self(proxy, func)
-
-    @staticmethod
-    def __fetch_thermo_stores(model: ModelProxy) \
-            -> set[ThermoParameterStore]:
-        call_self = NumericHandler.__fetch_thermo_stores
-        result = {m.definition.store
-                  for m in model.materials.handler.values()}
-        for proxy in model.hierarchy.handler.values():
-            result |= call_self(proxy)
-        return result
