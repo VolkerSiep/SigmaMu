@@ -40,7 +40,8 @@ doc = [
     "Sphinx",
     "sphinxcontrib-bibtex",
     "sphinx-copybutton",
-    "pandas"
+    "pandas",
+    "matplotlib"
 ]
 
 dist = [
