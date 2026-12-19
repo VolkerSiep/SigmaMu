@@ -82,6 +82,7 @@ simu = ["py.typed"]
 "*" = [
     "src/simu/**/*.yml",
     "src/simu/core/data/uom_definitions.txt",
+    "src/simu/examples/plotting/simu.mplstyle"
 ]
 
 [tool.pytest.ini_options]

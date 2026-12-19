@@ -1,4 +1,5 @@
 from pathlib import Path
 from matplotlib import pyplot
 
-pyplot.style.use(Path(__file__).with_name("simu.mplstyle"))
+style_file = Path(__file__).with_name("simu.mplstyle")
+pyplot.style.use(style_file)
