@@ -129,7 +129,7 @@ Finally, the standard entropy of |alpha-tin| is to be parameterized (line 19-20)
 
 .. exampleinclude:: tin_parameter_fit/parameter_fit.py
    :language: python
-   :lines: 1-20, 30-33, 36-38
+   :lines: 1-19, 29-32, 35-37
    :linenos:
 
 Some notes:
@@ -149,7 +149,7 @@ This is where the evaluation is useful. The above script is extended by the ``ev
 .. exampleinclude:: tin_parameter_fit/parameter_fit.py
    :language: python
    :linenos:
-   :emphasize-lines: 21-28,  34
+   :emphasize-lines: 20-27,  33
 
 Consult the ``evaluations`` section in above listing of ``thermo_fit_definition.yml`` to see its definition.
 The code only adds two lines (22, 24) to perform an evaluation. The first one  is run with original parameters and yields the original transition temperature::

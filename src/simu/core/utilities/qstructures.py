@@ -458,7 +458,7 @@ class _FlatQMeta:
 class FlatQDictionary(MutableMapping[str, Quantity]):
     """A flattened representation of the dictionary that stores the values
     in a single linear array, suitable to be efficiently consumed by
-    :cls:`~simu.core.utilities.qfunction.QFunction` objects.
+    :class:`~simu.core.utilities.qfunction.QFunction` objects.
 
     While single elements can be queried and altered by using the flattened
     key (see :func:`~simu.core.utilities.structures.flatten_dictionary`),
@@ -471,7 +471,7 @@ class FlatQDictionary(MutableMapping[str, Quantity]):
 
         :param source: The nested map of Quantity objects
         :param units: The units to be applied for each entry, given the
-        flattened key.
+          flattened key.
         """
         flat = flatten_dictionary(source)
         self.values = hstack([v.to(units[k]).m for k, v in flat.items()])

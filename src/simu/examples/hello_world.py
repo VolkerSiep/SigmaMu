@@ -24,7 +24,7 @@ def main():
     args[NHKeys.MODEL_PARAMS]["length"] = Quantity(20, "cm")
     result = func(args)
 
-    print(f"{result[NHKeys.MODEL_PROPS]['area']:.3fP~}")
+    print(f"{result[NHKeys.MODEL_PROPS]['area']:P~}")
 
 
 if __name__ == '__main__':
