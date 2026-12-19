@@ -133,7 +133,7 @@ class StateDefinition(ABC):
         return {}
 
     @abstractmethod
-    def reverse(self, state: InitialState) -> Sequence[float]:
+    def reverse(self, state: InitialState) -> Sequence[float | None]:
         """Return the state vector as complete as possible with given
         temperature, pressure and quantities. The task of the contributions'
         :meth:`ThermoContribution.initial_state` method is it then to
@@ -144,7 +144,7 @@ class StateDefinition(ABC):
 
 all_states: list[Type[StateDefinition]] = []
 """List of all state definitions that are registered via 
-:func:`simu.register_state`"""
+:func:`simu.registered_state`"""
 
 T = TypeVar("T", bound=StateDefinition)
 

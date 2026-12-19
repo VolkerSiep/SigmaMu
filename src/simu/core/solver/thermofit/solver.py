@@ -8,8 +8,10 @@ from numpy.typing import NDArray
 from numpy.linalg import lstsq, norm
 from scipy.sparse import csr_array
 from casadi import SX, jacobian, jtimes, Function, vertcat
-from simu import (
-    NumericHandler, NHKeys, AbstractThermoSource, Quantity)
+
+from simu.core.numeric import NumericHandler, NHKeys
+from simu.core.thermo.parameters import AbstractThermoSource
+from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.types import Map, MutMap, NestedMutMap
 from simu.core.utilities.output import ProgressTableOutput
 from simu.core.utilities.errors import NonSquareSystem

@@ -10,7 +10,7 @@ state and the model parameters.
 """
 # stdlib modules
 from typing import Type, Any
-from collections.abc import Sequence
+from collections.abc import Sequence, Mapping
 from logging import getLogger
 
 # external modules
@@ -124,8 +124,9 @@ class ThermoFrame:
 
         self.__contributions: Map[ThermoContribution] = contribs
         self.__state_definition: StateDefinition = state_definition
-        self.__param_struct: NestedMap[str] = \
-            extract_units_dictionary(parameters)
+        units = extract_units_dictionary(parameters)
+        assert isinstance(units, Mapping)
+        self.__param_struct: NestedMap[str] = units
 
     def __call__(self, state: SX | Sequence[float],
                  parameters: NestedMap[Quantity], flow: bool = False
@@ -242,7 +243,7 @@ class ThermoFrame:
         supposed to be sufficiently accurate to allow finding the solution.
         """
         st_def = self.__state_definition
-        state_flat: Sequence[float] = st_def.reverse(state)
+        state_flat: Sequence[float | None] = st_def.reverse(state)
         if None not in state_flat:  # trivial case, Gibbs coordinates
             return state_flat
 
@@ -255,7 +256,7 @@ class ThermoFrame:
             """start from top and call contributions to try to initialise,
             based on results that might contain NaNs
             (if they depend on non-given state parts)."""
-            for cont in reversed(self.__contributions.values()):
+            for cont in reversed(list(self.__contributions.values())):
                 result = cont.initial_state(state, properties)
                 if result:
                     return list(map(float, result))

@@ -134,7 +134,7 @@ def fetch_mod_props(model: ModelProxy) -> MutMap[Quantity]:
 def fetch_thermo_props(
         model: ModelProxy, ports: bool,
         property_filter: PropertyFilter | None
-) -> MutMap[Quantity]:
+) -> NestedMutMap[Quantity]:
     """fetch properties of materials in a specific model"""
     mat_proxy = model.materials
     f = (lambda x: x) if property_filter is None else property_filter.filter

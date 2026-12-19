@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 from scipy.sparse import csr_array
 
 # internal
-from simu.core.model.numeric import NumericHandler, NHKeys
+from simu.core.numeric import NumericHandler, NHKeys
 from simu.core.utilities.output import ProgressTableOutput
 from simu.core.utilities.types import Map, NestedMap, NestedMutMap
 from simu.core.utilities.errors import IterativeProcessInterrupted

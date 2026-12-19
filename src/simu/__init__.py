@@ -32,7 +32,7 @@ from .core.thermo.material import MaterialDefinition, Material, MaterialSpec
 
 from .core.model.base import Model
 from .core.model.amodel import AModel
-from .core.model.numeric import NumericHandler, NHKeys
+from .core.numeric import NumericHandler, NHKeys
 from .core.numeric.filter import PropertyFilter
 from .core.solver.simulation.solver import SimulationSolver
 from .core.solver.simulation.config import SimulationSolverConfig
