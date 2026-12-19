@@ -1,4 +1,4 @@
 recursive-include src/simu *.yml
 recursive-include unittests refdata.json
 include src/simu/core/data/uom_definitions.txt
-include src/simu/examples/plotting simu.mplstyle
+include src/simu/examples/plotting/simu.mplstyle
