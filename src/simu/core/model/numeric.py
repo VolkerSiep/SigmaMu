@@ -2,7 +2,7 @@
 of the top model instance."""
 
 # std lib
-from collections.abc import Sequence
+from collections.abc import Sequence, Mapping
 from copy import deepcopy
 
 # external
@@ -12,13 +12,13 @@ from pint import Unit
 
 # internal
 from simu.core.numeric.modelvisitor import (
-    fetch_data, fetch_thermo_stores)
+    fetch_data, fetch_thermo_stores, fetch_store_parameters, fetch_states,
+    fetch_residuals, fetch_bounds, fetch_mod_props, fetch_thermo_props)
 from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.qfunction import QFunction
 from simu.core.utilities.structures import (
     flatten_dictionary, unflatten_dictionary)
 from simu.core.utilities.types import NestedMap, NestedMutMap, MutMap
-from simu.core.utilities.errors import DataFlowError
 from simu.core.numeric.filter import PropertyFilter
 from simu.core.numeric.keys import NHKeys
 from simu.core.numeric.state import StateHandler
@@ -110,7 +110,7 @@ class NumericHandler:
         specification.
 
         The returned structure is meant to be easy to store for instance in
-        yaml or json format, and easy to edit. One can use
+        YAML or JSON format, and easy to edit. One can use
         :func:`~simu.parse_quantities_in_struct` to convert the values of the
         data structure into :class:`~simu.Quantity` objects for programmatic
         processing.
@@ -119,7 +119,7 @@ class NumericHandler:
         return self.state_handler.get_state()
 
     def set_property_filter(self, property_filter: PropertyFilter):
-        """Set a property filter an the existing instance. This triggers a new
+        """Set a property filter on the existing instance. This triggers a new
         collection of result symbols
 
         :param property_filter: The filter object to limit the set of calculated
@@ -157,34 +157,15 @@ class NumericHandler:
         temperature, pressure and molar quantities back into the internal
         representations of the initial thermodynamic states.
         """
-        def fetch_retain_initial_state(model: ModelProxy,
-                                       states: NestedMap[float]):
-            """retain initial states for a specific model"""
-            mat_proxy = model.materials
-            for k, m in mat_proxy.handler.items():
-                if k in mat_proxy:
-                    continue
-                state_part = hstack(list(states[k].values()))
-                m.retain_initial_state(state_part, parameters)
-
-        def traverse(model: ModelProxy, states: NestedMap[float]):
-            fetch_retain_initial_state(model, states)
-            for name, proxy in model.hierarchy.handler.items():
-                if name in states:
-                    traverse(proxy, states[name])
-
+        self.__arguments = {}  # force reread
         state_struct = unflatten_dictionary(
             dict(zip(self.__vec_arg_names[NHKeys.STATES], state)))
-
-        self.__arguments = {}  # force reread
-        traverse(self.model, state_struct)
-
-        # todo: if there are non-canonical states, treat them now.
+        self.state_handler.retain_state(state_struct, parameters)
 
 
     def extract_parameters(self, key: str,
                            definition: NestedMap[str]) -> Quantity:
-        """collect the parameter symbols addressed by the ``definition``
+        """Collect the parameter symbols addressed by the ``definition``
         argument, which defines the unit of measurement for each parameter -
         as the numerical parameter vector elements must be considered
         dimensionless.
@@ -211,13 +192,14 @@ class NumericHandler:
                 tuple[Sequence[str] | None, Sequence[SX] | None, Sequence[float] | None]:
             """recursively go through struct, extract and remove both values
             and symbols."""
-            try:
-                items = parameters.items()
-            except AttributeError:
+            # TODO: What does this method really do? Do I need it? Is it useful?
+            #   If so, extract this into parameter handler; document better!
+            #   define return type as type, then only test for None once.
+            if not isinstance(parameters, Mapping):
                 return None, None, None
 
             nams, syms, args = [], [], []
-            for k, value in items:
+            for k, value in parameters.items():
                 n, s, v = traverse(value, symbols[k], arguments[k])
                 if s is None:
                     if symbols[k].units != Unit(value):
@@ -230,6 +212,8 @@ class NumericHandler:
                     del symbols[k]
                     del arguments[k]
                 else:
+                    assert n is not None
+                    assert v is not None
                     nams.extend([f"{k}/{n_i}" for n_i in n])
                     syms.extend(s)
                     args.extend(v)
@@ -299,7 +283,6 @@ class NumericHandler:
         For child models, only the free parameters are collected.
         """
         mod = self.model
-        to_vector = self.__to_vector
 
         def fetch_material_states(model: ModelProxy) -> NestedMutMap[Quantity]:
             """fetch material states from a specific model"""
@@ -321,14 +304,14 @@ class NumericHandler:
             return {store.name: store.get_all_symbols() for store in stores}
 
         states_struct = fetch_data(mod, fetch_material_states, "state")
-        states,  state_names = to_vector(states_struct)
-        self.__vec_arg_names[NHKeys.STATES] = state_names
+        states = VectorMapper(states_struct)
+        self.__vec_arg_names[NHKeys.STATES] = states.keys
 
         return {
             NHKeys.THERMO_PARAMS: fetch_store_param(mod),
             NHKeys.MODEL_PARAMS: fetch_data(mod, fetch_parameters, "parameter"),
             NHKeys.VECTORS: {
-                NHKeys.STATES: states,
+                NHKeys.STATES: states.sym_vector,
             }
         }
 
@@ -343,73 +326,33 @@ class NumericHandler:
         All the data is to be collected from the model and all child model
         proxies.
         """
-        def fetch_residuals(model: ModelProxy,
-                            normed: bool = False) -> NestedMutMap[Quantity]:
-            """fetch residuals from a specific model"""
-            def extract(entity):
-                if normed:
-                    return (entity.value / entity.tolerance).to("")
-                return entity.value
-
-            # find residuals of materials
-            mat_proxy = model.materials
-            res = {k: m.residuals(normed) for k, m in mat_proxy.handler.items()
-                   if k not in mat_proxy}
-            # add residuals of model (detect name clashes)
-            clash = set(res.keys()) & set(model.residuals.keys())
-            if clash:
-                clash = ", ".join(clash)
-                msg = f"Name clash of residuals and child modules: {clash}"
-                raise ValueError(msg)
-
-            res.update({k: extract(v) for k, v in model.residuals.items()})
-            return res
-
-        def fetch_bounds(model: ModelProxy) -> NestedMutMap[Quantity]:
-            mat_proxy = model.materials
-            res = {k: m.bounds for k, m in mat_proxy.handler.items()
-                   if k not in mat_proxy}
-            clash = set(res.keys()) & set(model.bounds.keys())
-            if clash:
-                clash = ", ".join(clash)
-                msg = f"Name clash of bounds and child modules: {clash}"
-                raise ValueError(msg)
-            res.update(model.bounds.items())
-            return res
-
-        def fetch_mod_props(model: ModelProxy) -> MutMap[Quantity]:
-            """fetch model properties from a specific model"""
-            return dict(model.properties.items())
-
-        def fetch_thermo_props(model: ModelProxy) -> MutMap[Quantity]:
+        def fetch_thermo_properties(proxy: ModelProxy) -> MutMap[Quantity]:
             """fetch properties of materials in a specific model"""
             ports = self.options["port_properties"]
-            mat_proxy = model.materials
-            filter_ = self._property_filter
-            f = (lambda x: x) if filter_ is None else filter_.filter
-            return {k: f(v) for k, v in mat_proxy.handler.items()
-                    if ports or k not in mat_proxy}
+            return fetch_thermo_props(proxy, ports, self._property_filter)
 
-        mod = self.model
-        to_vector = self.__to_vector
+        model = self.model
 
-        residual_structure = fetch_data(mod, lambda x: fetch_residuals(x, True),
-                                        "normalised residual")
-        bounds_structure = fetch_data(mod, fetch_bounds, "bound")
-        residuals, residual_names = to_vector(residual_structure)
-        bounds, bound_names = to_vector(bounds_structure)
-        self.__vec_res_names[NHKeys.RESIDUALS] = residual_names
-        self.__vec_res_names[NHKeys.BOUNDS] = bound_names
+        residual_structure = fetch_data(
+            model,
+            lambda x: fetch_residuals(x, True),
+            "normalised residual"
+        )
+        bounds_structure = fetch_data(model, fetch_bounds, "bound")
+        residuals = VectorMapper(residual_structure)
+        bounds = VectorMapper(bounds_structure)
+        self.__vec_res_names[NHKeys.RESIDUALS] = residuals.keys
+        self.__vec_res_names[NHKeys.BOUNDS] = bounds.keys
         return {
             NHKeys.MODEL_PROPS:
-                fetch_data(mod, fetch_mod_props, "model property"),
+                fetch_data(model, fetch_mod_props, "model property"),
             NHKeys.THERMO_PROPS:
-                fetch_data(mod, fetch_thermo_props, "thermo property"),
+                fetch_data(model, fetch_thermo_properties, "thermo property"),
             NHKeys.RESIDUALS:
-                fetch_data(mod, lambda x: fetch_residuals(x, False), "residual"),
+                fetch_data(model, fetch_residuals, "residual"),
             NHKeys.VECTORS: {
-                NHKeys.RESIDUALS: residuals,
-                NHKeys.BOUNDS: bounds
+                NHKeys.RESIDUALS: residuals.sym_vector,
+                NHKeys.BOUNDS: bounds.sym_vector
             }
         }
 
@@ -417,67 +360,36 @@ class NumericHandler:
         """Fetch initial states from materials, parameter values from
         thermo parameter stores, and parameter values from parameter handlers.
         """
-        def fetch_states(model: ModelProxy) -> NestedMutMap[Quantity]:
-            """Fetch the initial state variables from the materials of a
-            specific model"""
-            result = {}
-            mat_proxy = model.materials
-            for k, m in mat_proxy.handler.items():
-                if k in mat_proxy:
-                    continue  # this is a connected port, don't collect twice
+        def fetch_parameters(model: ModelProxy) -> MutMap[Quantity]:
+            return dict(model.parameters.values)
 
-                init = m.initial_state
-                frame = m.definition.frame
-                param_struct = frame.parameter_structure
-                try:
-                    params = m.definition.store.get_values(param_struct)
-                except KeyError:
-                    msg = "Missing values for thermodynamic parameters"
-                    raise DataFlowError(msg)
-                state = frame.initial_state(init, params)
-                # TODO: can I ask for proper state names from  frame?
-                #  to do this, I had to get it from StateDefinition and add
-                #  query functionality there.
-                dic = {f"x_{i:03d}": Quantity(x) for i, x in enumerate(state)}
-                result[k] = dic
-            return result
+        states = VectorMapper(fetch_data(self.model, fetch_states, "state"))
+        model_param = fetch_data(self.model, fetch_parameters, "parameter")
+        thermo_parameters = fetch_store_parameters(self.model)
 
-        def fetch_store_param() -> NestedMap[Quantity]:
-            """fetch thermodynamic parameter values from the stores"""
-            stores = fetch_thermo_stores(self.model)
-            names = {store.name for store in stores}
-            if len(names) < len(stores):
-                raise ValueError("When using multiple ThermoPropertyStores, "
-                                 "they have to have unique names")
-            return {store.name: store.get_all_values() for store in stores}
-
-        to_vector = self.__to_value_vector
-
-        states = to_vector(fetch_data(self.model, fetch_states, "state"))[0]
-        model_param = fetch_data(self.model, lambda m: m.parameters.values,
-                                 "parameter")
         return {
-            NHKeys.VECTORS: {
-                NHKeys.STATES: states,
-            },
+            NHKeys.VECTORS: {NHKeys.STATES: states.value_vector},
             NHKeys.MODEL_PARAMS: model_param,
-            NHKeys.THERMO_PARAMS: fetch_store_param()
+            NHKeys.THERMO_PARAMS: thermo_parameters
         }
 
-    @staticmethod
-    def __to_vector(struct: NestedMap[Quantity]
-                    ) -> tuple[Quantity, Sequence[str]]:
-        flat = flatten_dictionary(struct)
-        raw = [v.magnitude for v in flat.values()]
-        return Quantity(vertcat(*raw)), list(flat.keys())
 
-    @staticmethod
-    def __to_value_vector(
-        struct: NestedMap[Quantity]
-    ) -> tuple[Quantity, Sequence[str]]:
-        flat = flatten_dictionary(struct)
-        if flat:
-            raw = [squeeze(asarray(v.magnitude)) for v in flat.values()]
-            return Quantity(hstack(raw)), list(flat.keys())
-        else:
-            return Quantity(array([])), []
+class VectorMapper:
+    def __init__(self, struct: NestedMap[Quantity]):
+        self.flat = flatten_dictionary(struct)
+        self.raw = [v.magnitude for v in self.flat.values()]
+
+    @property
+    def sym_vector(self) -> Quantity:
+        return Quantity(vertcat(*self.raw))
+
+    @property
+    def keys(self) -> list[str]:
+        return list(self.flat.keys())
+
+    @property
+    def value_vector(self) -> Quantity:
+        if not self.raw:
+            return Quantity(array([]))
+        values = hstack([squeeze(asarray(r)) for r in self.raw])
+        return Quantity(values)

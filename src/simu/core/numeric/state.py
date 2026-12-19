@@ -1,5 +1,7 @@
 from typing import Any
+from collections.abc import Mapping
 
+from numpy import hstack
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from simu.core.model.base import ModelProxy
@@ -92,6 +94,7 @@ class StateHandler:
                                                material.species)
 
             # traverse down into model hierarchy
+            assert isinstance(state_part, Mapping)
             for name, proxy in model.hierarchy.handler.items():
                 all_names.add(name)
                 new_path = _make_new_path(path, name)
@@ -99,7 +102,6 @@ class StateHandler:
                 traverse(proxy, new_part, new_path)
 
             # detect states that are not defined in model
-            assert not isinstance(state_part, SingleStateDump)
             for name in state_part.keys():
                 new_path = _make_new_path(path, name)
                 if not name in all_names:
@@ -112,6 +114,33 @@ class StateHandler:
         state_valid = StateDump.model_validate(state)
         traverse(self.model, state_valid.thermo, "")
         return unflatten_dictionary(result)
+
+    def retain_state(self, state_struct: NestedMap[float],
+                     parameters: NestedMap[Quantity]):
+
+        def fetch_retain_initial_state(model: ModelProxy,
+                                       states: NestedMap[float] | float):
+            """retain initial states for a specific model"""
+            mat_proxy = model.materials
+            for k, m in mat_proxy.handler.items():
+                if k in mat_proxy:
+                    continue
+                assert isinstance(states, Mapping)
+                states_k = states[k]
+                assert isinstance(states_k, Mapping)
+                state_part = hstack(list(states_k.values()))
+                m.retain_initial_state(state_part, parameters)
+
+        def traverse(model: ModelProxy, states: NestedMap[float] | float):
+            fetch_retain_initial_state(model, states)
+            for name, proxy in model.hierarchy.handler.items():
+                assert isinstance(states, Mapping)
+                if name in states:
+                    traverse(proxy, states[name])
+
+        traverse(self.model, state_struct)
+        # todo: if there are non-canonical states, treat them now.
+
 
 
 def _make_new_path(path: str, name: str) -> str:
