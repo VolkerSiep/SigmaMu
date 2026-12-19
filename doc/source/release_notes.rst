@@ -2,6 +2,24 @@
 Release notes
 =============
 
+V1.0
+====
+Changes
+-------
+- Added solver for thermodynamic data fitting and evaluation as :class:`~simu.ThermoFitSolver` and :class:`~simu.ThermoFitEvaluator`.
+- Included thermodynamic data fit examples on tin transition temperature, water and NaCl solution.
+- Use of ``pydantic`` to validate all configuration structures.
+- Improved solver performance by optimizing parameter house-keeping
+- Internal refactoring of :class:`~simu.NumericHandler` class.
+
+Migration guide from V1.0b2
+---------------------------
+- If client code imported :class:`~simu.NumericHandler` previously from ``simu.core.model.numeric``,
+  the module path has changed to ``simu.core.numeric``. However, the preferred way to import
+  commonly used components is directly from the root module: ``from simu import NumericHandler``.
+- Data files in ``simu.app.data`` have been reorganized. For instance, thermodynamic parameter
+  files are moved into a ``parameters`` subfolder.
+
 V1.0b2
 ======
 Changes

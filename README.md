@@ -46,7 +46,7 @@ Being a python library built on well establish dependencies only, **SigmaMu** is
 # Example
 Below code imports a material definition for methane as an ideal gas and then defines a simple process model that simply specifies a methane flow by temperature, pressure and volume flow.
 
-```
+```python
 from simu import Model
 from .material_factory import ch4_ideal_gas
 
@@ -69,7 +69,7 @@ class Source(Model):
 
 This model can be solved as follows:
 
-```
+```python
 from simu import NumericHandler, SimulationSolver
 from simu.examples.material_model import Source
 
