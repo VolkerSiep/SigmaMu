@@ -1,8 +1,9 @@
+=======================
 The first process model
 =======================
 
 Recap
------
+=====
 
 A brief description on how models are created is given in the :ref:`getting started hello world` paragraph of the getting started section. The example was
 
@@ -12,12 +13,12 @@ A brief description on how models are created is given in the :ref:`getting star
 
 To recap, the model declares an interface telling other (parent) models that it has a parameter called ``length`` and calculates a property called ``area``. Then, the definition implements the relationship.
 
-The attentive reader might at this point have realised that no thermodynamic model was inv olved. The entire example is somehow remote to classical process engineering unless one calculates the cross-section of a square duct. Let us get this rectified in this section, and bring in our ideal gas model from the previous section.
+The attentive reader might at this point have realised that no thermodynamic model was involved. The entire example is somehow remote to classical process engineering unless one calculates the cross-section of a square duct. Let us get this rectified in this section, and bring in our ideal gas model from the previous section.
 
 To do so, we first need to create a :class:`simu.MaterialDefinition` object, and by this follow the proper way to build up a simulation, and in practice, you might soon build up a repository of materials required for your field of application.
 
 Creating a material definition
-------------------------------
+==============================
 
 We can reuse much of the previous code, resulting into a :class:`simu.ThermoFrame` object for a pure methane ideal gas. Only now, we store configuration data in yaml files. Let us have one file with some chemical species and their formulae (``species_db.yml``):
 
@@ -97,7 +98,7 @@ In real applications, storing the meta-data and parameters in ``yml`` files is n
     As multiple parameter sources can be stacked in one store, we recommend to assign one source per bibliographic source of parameters. The models can then easily be queried for the names of the used sources and by that keep these sources traceable.
 
 Using a material in a model
----------------------------
+===========================
 This is the big moment, as we now can use the material definition in an actual process model. The above created :class:`simu.MaterialDefinition` object can be global for the entire project along with all other material definitions that you might need.
 
 The following model is a *hello world* example for using such material:
@@ -129,42 +130,42 @@ Either way, here we are with a complete process model. By creating a :class:`sim
 >>> numeric = NumericHandler(Source.top())
 >>> args = numeric.arguments
 >>> pprint(args)
-{'model_params': {'T': <Quantity(25.0, 'degree_Celsius')>,
-                  'V': <Quantity(10.0, 'meter ** 3 / hour')>,
-                  'p': <Quantity(1.0, 'bar')>},
- 'thermo_params': {'default': {'H0S0ReferenceState': {'T_ref': <Quantity(25, 'degree_Celsius')>,
-                                                      'dh_form': {'Methane': <Quantity(-74.87, 'kilojoule / mole')>},
-                                                      'p_ref': <Quantity(1, 'bar')>,
-                                                      's_0': {'Methane': <Quantity(188.66, 'joule / kelvin / mole')>}},
-                               'LinearHeatCapacity': {'cp_a': {'Methane': <Quantity(35.69, 'joule / kelvin / mole')>},
-                                                      'cp_b': {'Methane': <Quantity(50.0, 'millijoule / kelvin ** 2 / mole')>}}}},
- 'vectors': {'states': <Quantity([400, 200000, 1], 'dimensionless')>}}
+{'model_params': {'T': Quantity(25.0, "degree_Celsius"),
+                  'V': Quantity(10.0, "meter ** 3 / hour"),
+                  'p': Quantity(1.0, "bar")},
+ 'thermo_params': {'default': {'H0S0ReferenceState': {'T_ref': Quantity(25, "degree_Celsius"),
+                                                      'dh_form': {'Methane': Quantity(-74.87, "kilojoule / mole")},
+                                                      'p_ref': Quantity(1, "bar"),
+                                                      's_0': {'Methane': Quantity(188.66, "joule / kelvin / mole")}},
+                               'LinearHeatCapacity': {'cp_a': {'Methane': Quantity(35.69, "joule / kelvin / mole")},
+                                                      'cp_b': {'Methane': Quantity(50.0, "millijoule / kelvin ** 2 / mole")}}}},
+ 'vectors': {'states': Quantity(array([4.e+02, 2.e+05, 1.e+00]), "dimensionless")}}
 
 Firstly, we can recognize the model parameters, the thermodynamic parameters, and the thermodynamic state of our material. The latter is stored in a dimensionless vector for the purpose of numerical solving. Later-on, we show how this vector, and/or individual parameters can be substituted by `CasADi`_ symbols and thus become free variables in a calculation.
 
 Further, we can query the result by calling the function with this argument:
 
->>> pprint(numeric.function(args))
-{'residuals': {'T': <Quantity(-101.85..., 'kelvin')>,
-               'V': <Quantity(-0.0138..., 'meter ** 3 / second')>,
-               'p': <Quantity(-100000.0, 'pascal')>},
- 'thermo_props': {'source': {'S': <Quantity(194.09666..., 'watt / kelvin')>,
-                             'T': <Quantity(400.0, 'kelvin')>,
-                             'T_ref': <Quantity(298.15, 'kelvin')>,
-                             'V': <Quantity(0.01662..., 'meter ** 3 / second')>,
-                             'mu': {'Methane': <Quantity(-148614.30..., 'joule / mole')>},
-                             'n': {'Methane': <Quantity(1.0, 'mole / second')>},
-                             'p': <Quantity(200000.0, 'pascal')>,
-                             'p_ref': <Quantity(100000.0, 'pascal')>}},
- 'vectors': {'bounds': <Quantity([2.e+05 1.e+00 4.e+02], 'dimensionless')>,
-             'residuals': <Quantity([-1.018...e+09 -4.986...e+08 -1.00000000e+07], 'dimensionless')>}}
+>>> pprint(numeric.function.evaluate(args))
+{'residuals': {'T': Quantity(array(-101.85), "kelvin"),
+               'V': Quantity(array(-0.0138...), "meter ** 3 / second"),
+               'p': Quantity(array(-100000.), "pascal")},
+ 'thermo_props': {'source': {'S': Quantity(array(194.096...), "watt / kelvin"),
+                             'T': Quantity(array(400.), "kelvin"),
+                             'T_ref': Quantity(array(298.15), "kelvin"),
+                             'V': Quantity(array(0.0166...), "meter ** 3 / second"),
+                             'mu': {'Methane': Quantity(array(-148614.302...), "joule / mole")},
+                             'n': {'Methane': Quantity(array(1.), "mole / second")},
+                             'p': Quantity(array(200000.), "pascal"),
+                             'p_ref': Quantity(array(100000.), "pascal")}},
+ 'vectors': {'bounds': Quantity(array([2.e+05, 1.e+00, 4.e+02]), "dimensionless"),
+             'residuals': Quantity(array([-1.0185...e+09, -4.986...e+08, -1.00...e+07]), "dimensionless")}}
 
 Here we see the residuals as physical quantities, but also converted to a dimensionless vector, representing the quotient of residuals and their tolerances. Thermodynamic properties are included, and model properties would, if there were any.
 
 The volume is calculated to 59.86 m3/hr, but we specified 10 m3/hr, and also the pressure and temperature are not yet as desired. The specifications are only fulfilled once the residuals are brought down to values below their tolerances.
 
 Summary / Outlook
------------------
+=================
 - Based on the previously defined thermodynamic model, we created a material definition object.
 - For good house-keeping, we can move most of the static configuration for instance into ``yaml`` files.
 - Such material definition can be utilized in process models to initiate a state or flow of that material.

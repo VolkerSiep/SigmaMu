@@ -1,8 +1,9 @@
+==============================
 Creating a thermodynamic model
 ==============================
 
 First some theory to set the scene
-----------------------------------
+==================================
 
 .. note::
 
@@ -34,6 +35,8 @@ Next, we describe by the so-called **standard state** how the substance reacts t
 By now, we already have a sufficient complete description of for instance *pure solids* and *pure liquids* under moderate pressures. Parameters can be found for instance in :cite:p:`Wagman_1982`. By adding two more contributions, we arrive at the ideal gas. These are the **ideal mix** (im) and the **ideal gas** (ig) contributions:
 
 .. math::
+  :no-wrap:
+
     \begin{align*}
       \mu_i^\mathrm{im}(T, p_\mathrm{ref}) &= \mu_i^\standard(T, p_\mathrm{ref}) + R\,T\,\ln x_i\\
       \mu_i^\mathrm{ig}(T, p) &= \mu_i^\mathrm{im}(T, p_\mathrm{ref}) + R\,T\,\ln \frac{p}{p_\mathrm{ref}}
@@ -52,7 +55,7 @@ This last step was merely to show what happens when we derive the Gibbs energy w
 Surprise! We are back at the ideal gas law from above. This is simply because we silently integrated the ideal volume over pressure when throwing in the ideal gas contribution.
 
 How to do this in SiMu?
------------------------
+=======================
 As indicated above, thermodynamic models can easily be chunked into contributions, and these contributions are often additive, in this case exclusively. All above introduced contributions are already defined in ``SigmaMu``. They take care of defining the required parameters and adding the contributions up in order to form a state function like the Gibbs free energy. As a first step, we do some necessary imports for this session and create a :class:`simu.app.RegThermoFactory` object, which has already registered all available states and contributions:
 
 .. exampleinclude:: ideal_gas.py
@@ -142,7 +145,7 @@ We can call the model at this point, just be aware of an important design featur
 
 We show in a moment how to create such states from physical quantities, but for now, the following code computes our ideal gas model:
 
->>> result = frame([400, 1e5, 1.0], parameters)["props"]
+>>> result = frame.evaluate([400, 1e5, 1.0], parameters)["props"]
 >>> for key, value in result.items():
 ...     print(f"{key}: {value:.5g~}")
 S: 199.86 J / K
@@ -166,7 +169,7 @@ As this is a pure species ideal gas, not much exciting is going on, but we have 
 Here, we use the :class:`simu.InitialState` helper class to generate a tuple of temperature, pressure, and molar quantities ``tpn``. Subsequently, the model (:class:`simu.ThermoFrame` object) takes this definition and turns it into a valid state for itself. In this case it trivially returns the SI values of the given state, but a proper initialization is and must be performed by the relevant thermodynamic contributions, if we define a model Helmholtz coordinates (an equation of state) or more exotic models, that could use entropy or enthalpy as free variables.
 
 Summary / Outlook
------------------
+=================
 - We defined an ideal gas thermodynamic model based on already defined thermodynamic contributions.
 - Parameters and calculated properties are represented by ``pint`` quantities in dictionaries.
 - Thermodynamic states are pure numerical objects (arrays), only to be interpreted by the thermodynamic models themselves.

@@ -1,11 +1,14 @@
 # stdlib
 from typing import Optional
-from collections.abc import Iterable, Collection, Mapping, Sequence
+from collections.abc import (
+    Iterable, Collection, Mapping, Sequence, MutableMapping
+)
 
 # internal
-from simu.core.utilities.quantity import Quantity, SymbolQuantity, QFunction
+from simu.core.utilities.quantity import Quantity, SymbolQuantity
+from simu.core.utilities.qfunction import QFunction
 from simu.core.utilities.qstructures import extract_sub_structure, QuantityDict
-from simu.core.utilities.types import Map, MutMap, NestedMap
+from simu.core.utilities.types import Map, NestedMap
 from .frame import ThermoFrame
 from .factory import ThermoFactory
 from .state import InitialState
@@ -99,7 +102,7 @@ class MaterialSpec:
         return flow_comp and not ((spe - mspe) or (locked and (mspe - spe)))
 
 
-class Material(MutMap[Quantity | QuantityDict]):
+class Material(MutableMapping[str, Quantity | QuantityDict]):
     """This class represents a material"""
 
     definition: "MaterialDefinition"
@@ -119,7 +122,7 @@ class Material(MutMap[Quantity | QuantityDict]):
         frame = definition.frame
         params = definition.store.get_symbols(frame.parameter_structure)
         self.__state = frame.create_symbol_state()
-        props = frame(self.__state, params, squeeze_results=False, flow=flow)
+        props = frame(self.__state, params, flow=flow)
         vectors = frame.vector_keys
 
         def convert(n: str, prop: SymbolQuantity) -> Quantity | QuantityDict:
@@ -150,7 +153,7 @@ class Material(MutMap[Quantity | QuantityDict]):
         # create a QFunction to map a state and parameters into a new initial
         # state
         args = {"state": Quantity(self.__state), "param": params}
-        props = frame(self.__state, params, squeeze_results=False, flow=flow)
+        props = frame(self.__state, params, flow=flow)
         res = {n: props["props"][n] for n in "Tpn"}
         self.__ini_func = QFunction(args, res, "ini_func")
 
@@ -160,14 +163,14 @@ class Material(MutMap[Quantity | QuantityDict]):
         store_name = self.definition.store.name
         parameters = extract_sub_structure(parameters[store_name], param_struct)
         args = {"state": Quantity(state), "param": parameters}
-        res = self.__ini_func(args)
+        res = self.__ini_func.evaluate(args)
         self.initial_state = InitialState(
             temperature=res["T"],
             pressure=res["p"],
             mol_vector=res["n"].reshape(-1))  # make sure it's a vector
 
     @property
-    def species(self) -> Collection[str]:
+    def species(self) -> Sequence[str]:
         """The species names"""
         return self.definition.species
 
@@ -266,7 +269,7 @@ class MaterialDefinition:
         return self.__store
 
     @property
-    def species(self) -> Collection[str]:
+    def species(self) -> Sequence[str]:
         """The species names"""
         return self.frame.species
 

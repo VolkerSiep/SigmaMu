@@ -9,27 +9,27 @@ function objects, calculating thermochemical properties as function of their
 state and the model parameters.
 """
 # stdlib modules
-from typing import Type, Optional
-from collections.abc import Mapping, Sequence
+from typing import Type, Any
+from collections.abc import Sequence, Mapping
 from logging import getLogger
 
 # external modules
-from casadi import SX, jacobian, Function, vertcat
+from casadi import SX
 
 # internal modules
 from simu.core.solver.thermostate import refine_initial_state
 from simu.core.utilities.quantity import (
-    Quantity, QFunction, SymbolQuantity, qvertcat, extract_units_dictionary)
+    Quantity, SymbolQuantity, extract_units_dictionary)
+from simu.core.utilities.qfunction import QFunction
 from simu.core.utilities.qstructures import ParameterDictionary
 from simu.core.utilities.types import NestedMap, Map, MutMap
-from simu.core.utilities.structures import flatten_dictionary
 
 from .contribution import ThermoContribution
 from .state import StateDefinition, InitialState
 from .species import SpeciesDefinition
 
 
-ThermoContributionDict = Map[tuple[Type[ThermoContribution], Map]]
+ThermoContributionDict = Map[tuple[Type[ThermoContribution], Any]]
 """
 A dictionary whose keys are the names of the contributions, and the values are
 tuples of the belonging classes and the options belonging to the definition.
@@ -37,7 +37,7 @@ An example could be:
 
 .. code-block::
 
-    contribs = {
+    contributions = {
         "LinearHeatCapacity": (LinearHeatCapacity, {}),
         ...
         "MixingRule_A": (NonSymmetricMixingRule, {"target": "_ceos_a"}
@@ -58,8 +58,8 @@ logger = getLogger(__name__)
 
 class ThermoFrame:
     """This class represents the thermodynamic model, which defines a
-    Function object :class:`QFunction` of the state vector and the parameter
-    vector, and calculates a set of thermodynamic properties.
+    Function object :class:`~simu.QFunction` of the state vector and the
+    parameter vector, and calculates a set of thermodynamic properties.
 
     The object should not be constructed via the class constructor by
     client code, but created by the :meth:`~simu.ThermoFactory.create_frame`
@@ -124,25 +124,20 @@ class ThermoFrame:
 
         self.__contributions: Map[ThermoContribution] = contribs
         self.__state_definition: StateDefinition = state_definition
-        self.__default: Optional[InitialState] = None
-        self.__param_struct: NestedMap[str] = \
-            extract_units_dictionary(parameters)
+        units = extract_units_dictionary(parameters)
+        assert isinstance(units, Mapping)
+        self.__param_struct: NestedMap[str] = units
 
     def __call__(self, state: SX | Sequence[float],
-                 parameters: NestedMap[Quantity],
-                 squeeze_results: bool = True, flow: bool = False):
+                 parameters: NestedMap[Quantity], flow: bool = False
+                 ) -> NestedMap[Quantity]:
         """Shortcut operator to call to the underlying function object.
 
-        The function call can be a stand-alone evaluation of the thermodynamic
-        model, given floating point quantities for the state and the
-        parameters. Alternatively, called with `CasADi`_ ``SX`` based
+        Call operator for symbolic evaluation with `CasADi`_ ``SX`` based
         quantities to become part of a larger functional.
 
-        :param state: A `CasADi`_ ``SX`` object or a sequence of floats,
-          representing the thermodynamic state of the model. This is to be seen
-          as a purely numerical object, as the physical interpretation, for
-          instance as temperature, volume and mole flows, is first happening
-          within the model.
+        :param state: A `CasADi`_ ``SX`` object,
+          representing the thermodynamic state of the model.
 
         :param parameters: A nested dictionary with string keys and
           :class:`~simu.Quantity` leaves. Depending on the application, these
@@ -157,9 +152,25 @@ class ThermoFrame:
         """
         self.__function.res_units = self.__res_units[flow]
         return self.__function({
-                "state": Quantity(state),
-                "parameters": parameters
-            }, squeeze_results)
+            "state": Quantity(state),
+            "parameters": parameters
+        })
+
+    def evaluate(self, state: Sequence[float], parameters: NestedMap[Quantity],
+                 flow: bool = False) -> NestedMap[Quantity]:
+        """The function call can be a stand-alone evaluation of the
+        thermodynamic model, given floating point quantities for the state and
+        the parameters. Parameters are alike :meth:`__call__`, but must be
+        numeric, as the result is converted into numpy arrays with squeezed
+        dimensions (to avoid 2D arrays with one second dimension as returned by
+        casadi (Matlab style).
+        """
+        self.__function.res_units = self.__res_units[flow]
+        return self.__function.evaluate({
+            "state": Quantity(state),
+            "parameters": parameters
+        })
+
 
     @property
     def species(self) -> Sequence[str]:
@@ -172,7 +183,7 @@ class ThermoFrame:
         return self.__species
 
     @property
-    def vector_keys(self) -> Map[Sequence[[str]]]:
+    def vector_keys(self) -> Map[Sequence[str]]:
         """Return the index keys for the registered vector properties.
         For a standard model, there should at least be entries for ``n`` and
         ``mu``."""
@@ -223,7 +234,7 @@ class ThermoFrame:
         quantities - at given parameter set.
 
         This method queries all contributions top-down for an implementation
-        of the initialise method. If not overwritten by any (and thus returning
+        of the initialize method. If not overwritten by any (and thus returning
         a state), the model is expected to be in Gibbs coordinates already,
         and (T, p, n) is the initial state.
 
@@ -232,20 +243,20 @@ class ThermoFrame:
         supposed to be sufficiently accurate to allow finding the solution.
         """
         st_def = self.__state_definition
-        state_flat: Sequence[float] = st_def.reverse(state)
+        state_flat: Sequence[float | None] = st_def.reverse(state)
         if None not in state_flat:  # trivial case, Gibbs coordinates
             return state_flat
 
         # define the state, replacing non-explicitly given values with nan
-        state_flat = [float("NaN") if x is None else x for x in state_flat]
+        state_flat = [float("NaN") if x is None else float(x) for x in state_flat]
         # calculate all properties ... accept NaNs, by calling own function
-        properties = self(state_flat, parameters)["props"]
+        properties = self.evaluate(state_flat, parameters)["props"]
 
         def find_initial_state_from_contributions():
             """start from top and call contributions to try to initialise,
             based on results that might contain NaNs
             (if they depend on non-given state parts)."""
-            for cont in reversed(self.__contributions.values()):
+            for cont in reversed(list(self.__contributions.values())):
                 result = cont.initial_state(state, properties)
                 if result:
                     return list(map(float, result))

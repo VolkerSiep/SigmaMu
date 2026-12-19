@@ -3,19 +3,16 @@ These quantities can be symbolic (hosting ``casadi.SX`` as magnitudes), or
 numeric."""
 
 # stdlib modules
-from typing import Union, Self
+from collections.abc import Mapping
 
 # external modules
-# need to import entire casadi module to distinguish functions of same name
-import casadi as cas
-from numpy import squeeze
-from pint import UnitRegistry, set_application_registry, Unit
+import casadi as cas  # import as module to distinguish name-equal functions
+from pint import UnitRegistry, set_application_registry, Quantity as QtyType
 from pint.util import UnitsContainer
 
 # internal modules
 from simu.core.data import DATA_DIR
-from .structures import flatten_dictionary, unflatten_dictionary
-from .types import NestedMap, Map, MutMap
+from .types import NestedMap
 from .errors import DimensionalityError
 
 
@@ -30,6 +27,7 @@ def _create_registry() -> UnitRegistry:
 
 unit_registry = _create_registry()
 _Q = unit_registry.Quantity
+
 del _create_registry
 
 #  variables to simplify units of measurements
@@ -39,12 +37,11 @@ __DERIVED_UNITS = \
 __simplify_quantity_cache = {}
 
 
-
 class Quantity(_Q):
     """Proper quantity base-class for sub-classing.
 
     Being a subclass of ``pint.Quantity``, this class only really adds the
-    ``__json__`` method to return its json representation.
+    ``__json__`` method to return its JSON representation.
 
     The constructor is used as for ``pint.Quantity``.
     """
@@ -55,32 +52,32 @@ class Quantity(_Q):
         return obj
 
     def __json__(self) -> str:
-        """Custom method to export to json for testing and serialisation"""
+        """Custom method to export to JSON for testing and serialization"""
         try:
             return f"{self:~.16g}"
         except TypeError:  # magnitude cannot be formatted, probably symbol
             return f"{self:~}"
 
-    # operators needed for proper type checking in Pycharm (so long at least)
-    def __add__(self, other) -> Self:
+    # operators needed for proper type checking in PyCharm (so long at least)
+    def __add__(self, other) -> Quantity:
         return super().__add__(other)
 
-    def __radd__(self, other) -> Self:
-        return super().__radd__(other)
+    def __radd__(self, other) -> Quantity:
+        return super().__add__(other)
 
-    def __sub__(self, other) -> Self:
+    def __sub__(self, other) -> Quantity:
         return super().__sub__(other)
 
-    def __rsub__(self, other) -> Self:
+    def __rsub__(self, other) -> Quantity:
         return super().__rsub__(other)
 
-    def __mul__(self, other) -> Self:
+    def __mul__(self, other) -> Quantity:
         return super().__mul__(other)
 
-    def __rmul__(self, other) -> Self:
+    def __rmul__(self, other) -> Quantity:
         return super().__rmul__(other)
 
-    def __matmul__(self, other):
+    def __matmul__(self, other) -> Quantity:
         try:
             factor = other.magnitude
             unit = self.units * other.units
@@ -89,7 +86,7 @@ class Quantity(_Q):
             factor = other
         return Quantity(self.m @ factor, unit)
 
-    def __rmatmul__(self, other):
+    def __rmatmul__(self, other) -> Quantity:
         try:
             factor = other.magnitude
             unit = self.units * other.units
@@ -98,30 +95,29 @@ class Quantity(_Q):
             unit = self.units
         return Quantity(factor @ self.m, unit)
 
-    def __truediv__(self, other) -> Self:
+    def __truediv__(self, other) -> Quantity:
         return super().__truediv__(other)
 
-    def __rtruediv__(self, other) -> Self:
+    def __rtruediv__(self, other) -> Quantity:
         return super().__rtruediv__(other)
 
-    def __pow__(self, other) -> Self:
+    def __pow__(self, other) -> Quantity:
         return super().__pow__(other)
 
-    def __rpow__(self, other) -> Self:
+    def __rpow__(self, other) -> Quantity:
         return super().__rpow__(other)
 
 
 # write back class, so it's used as result of quantity operations
 unit_registry.Quantity = Quantity
 
-
 class SymbolQuantity(Quantity):
-    """A quantity class specialised to host casadi symbols (SX) of in
+    """A quantity class specialized to host casadi symbols (SX) of in
     particular, but not necessarily, independent variables."""
 
     def __new__(cls, *args, **kwargs):
         """Really generate an object of type ``Quantity``. This is just a
-        hacky way to specialise the constructor, due to the way the base-class
+        hacky way to specialize the constructor, due to the way the base-class
         is implemented. The arguments are:
 
         - ``name`` (str): The name of the ``casadi.SX`` symbol
@@ -138,7 +134,8 @@ class SymbolQuantity(Quantity):
             [vel.x, vel.y, vel.z] m / s
         """
 
-        def attributes(name: str, units: str, sub_keys: list[str] = None):
+        def attributes(name: str, units: str,
+                       sub_keys: list[str] | int | None = None):
             """Turn the constructor arguments into arguments for the
             baseclass"""
             if sub_keys is None:
@@ -153,7 +150,7 @@ class SymbolQuantity(Quantity):
         return super().__new__(Quantity, *attributes(*args, **kwargs))
 
     def __json__(self) -> str:
-        """Custom method to export to json for testing"""
+        """Custom method to export to JSON for testing"""
         return f"{str(self.magnitude)}{self.units:~}"
 
 
@@ -186,18 +183,25 @@ def qsum(quantity: Quantity) -> Quantity:
     return Quantity(cas.sum1(quantity.magnitude), quantity.units)
 
 
-def qsqrt(quantity: Quantity) -> Quantity:
+def qsqrt(quantity: Quantity | float) -> Quantity:
     """Determine square root of symbolic quantity, considering units of
     measurement"""
+    if not isinstance(quantity, Quantity):
+        quantity = Quantity(quantity)
     return Quantity(cas.sqrt(quantity.magnitude), quantity.units**0.5)
 
 
-def qpow(base: Quantity, exponent: Quantity) -> Quantity:
+def qpow(base: Quantity | float, exponent: Quantity | float) -> Quantity:
     """Determine power of ``base`` to ``exponent``, considering units of
     measurements. Both arguments must be dimensionless. For the special case
     that ``exponent`` is a constant scalar (not a symbol), use the ``**``
     operator
     """
+    if not isinstance(base, Quantity):
+        base = Quantity(base)
+    if not isinstance(exponent, Quantity):
+        exponent = Quantity(exponent)
+
     base = base.to_base_units()  # else e.g. cm / m is dimensionless
     exponent = exponent.to_base_units()
     if not base.dimensionless:
@@ -217,7 +221,7 @@ def conditional(condition: cas.SX, negative: Quantity,
         >>> print(y)
         @1=0, @2=((@1<x)==@1), ((@2?(-x):0)+((!@2)?x:0)) meter
 
-    As non-recommended as it is to use this function exessively, the resulting
+    As non-recommended as it is to use this function excessively, the resulting
     ``casadi`` expression is indeed overcomplicated and could simplify to ::
 
         (x>0)?(x):(-x) meter
@@ -255,7 +259,7 @@ def base_unit(unit: str) -> str:
     """
     if unit == "":
         unit = "dimensionless"
-    base = unit_registry.Quantity(unit).to_base_units().units
+    base = Quantity(unit).to_base_units().units
     return f"{base:~}"
 
 
@@ -310,7 +314,7 @@ def simplify_quantity(quantity: Quantity) -> Quantity:
     return quantity
 
 
-def base_magnitude(quantity: Quantity) -> Union[float, "cas.SX"]:
+def base_magnitude[T](quantity: QtyType[T]) -> T:
     """Return the magnitude of the quantity in base units. This works for
     symbolic and numeric quantities, and for scalars and vectors
 
@@ -324,7 +328,7 @@ def base_magnitude(quantity: Quantity) -> Union[float, "cas.SX"]:
     299792458.0
 
     The base units are likely the SI unit system, but code shall not rely on
-    this fact - only that it is a cosistent (and offset-free) unit system.
+    this fact - only that it is a consistent (and offset-free) unit system.
 
     .. note::
 
@@ -345,99 +349,7 @@ def extract_units_dictionary(structure: NestedMap[Quantity] | Quantity) \
     >>> extract_units_dictionary(d)
     {'a': {'b': 'm', 'c': 's'}}
     """
-    try:
-        items = structure.items()
-    except AttributeError:
-        return f"{simplify_quantity(structure).units:~}"
-    return {key: extract_units_dictionary(value) for key, value in items}
-
-
-class QFunction:
-    """Wrapper around ``casadi.Function`` to consider units of measurements.
-    This derived function object is defined by a dictionary of arguments and
-    results, both of which are ``Quantity`` instances with casadi symbols as
-    magnitudes. These symbols are independent symbols for ``args`` and derived
-    symbols for ``results``.
-
-    The function object is then called as well with a dictionary of
-    ``Quantity`` values. The units of measurement must be consistent, and a
-    conversion is done to the initially defined units for the individual
-    arguments. The result is given back as a dictionary of ``Quantity`` values
-    in the same units as initially defined.
-    """
-
-    def __init__(self, args: NestedMap[Quantity], results: NestedMap[Quantity],
-                 func_name: str = "f", simplify_units: bool = True):
-        args_flat = flatten_dictionary(args)
-        arg_sym = cas.vertcat(*[v.magnitude for v in args_flat.values()])
-        results_flat = flatten_dictionary(results)
-        if simplify_units:
-            results_flat = {k: simplify_quantity(v)
-                            for k, v in results_flat.items()}
-
-        self.__res_shapes = {}
-        res_sym = []
-        for key, value in results_flat.items():
-            mag = value.magnitude
-            try:
-                shape = mag.shape
-            except AttributeError:
-                shape = (1, 1)
-            self.__res_shapes[key] = shape
-            res_sym.append(cas.reshape(mag, shape[0] * shape[1], 1))
-        res_sym = cas.vertcat(*res_sym)
-
-        self.arg_units = {k: v.units for k, v in args_flat.items()}
-        self.res_units = {k: v.units for k, v in results_flat.items()}
-        self.func = cas.Function(func_name, [arg_sym], [res_sym], ["x"], ["y"])
-
-    def __call__(self, args: NestedMap[Quantity],
-                 squeeze_results: bool = True) -> NestedMap[Quantity]:
-        """Call operator for the function object, as described above.
-
-        :param args: The arguments of the function
-        :param squeeze_results: The underlying `Casadi`_ function returns
-        the result objects in 2D shapes. With this parameter being ``True``
-        (default), ``numpy.squeeze`` is applied to all results, to omit
-        dimensions that are of size one.
-        """
-        args_flat = cas.vertcat(*[
-            value.to(self.arg_units[key]).magnitude
-            for key, value in flatten_dictionary(args).items()
-        ])
-        result = self.func(args_flat)  # calling Casadi function
-        result = self.__unpack(result)
-        if squeeze_results:
-            result = {k: squeeze(v) for k, v in result.items()}
-        result = {k: Quantity(v, self.res_units[k])
-                  for k, v in result.items()}
-        return unflatten_dictionary(result)
-
-    def __unpack(self, raw_result: cas.SX) -> Map[cas.SX]:
-        result: MutMap[cas.SX] = {}
-        idx = 0
-        for key, shape in self.__res_shapes.items():
-            size = shape[0] * shape[1]
-            result[key] = raw_result[idx:idx + size].reshape(shape)
-            idx += size
-        return result
-
-    @property
-    def result_structure(self) -> NestedMap[str]:
-        """Return the result structure as a nested dictionary, only including
-        the units of measurements as values of end nodes"""
-        simplify = self.__simplify_unit
-        units = {k: f"{simplify(v):~}" for k, v in self.res_units.items()}
-        return unflatten_dictionary(units)
-
-    @property
-    def arg_structure(self) -> NestedMap[str]:
-        """Return the argument structure as a nested dictionary, only including
-        the units of measurements as values of end nodes"""
-        simplify = self.__simplify_unit
-        units = {k: f"{simplify(v):~}" for k, v in self.arg_units.items()}
-        return unflatten_dictionary(units)
-
-    @staticmethod
-    def __simplify_unit(unit: Unit) -> Unit:
-        return simplify_quantity(Quantity(1, unit)).units
+    if isinstance(structure, Mapping):
+        return {k: extract_units_dictionary(v) for k, v in structure.items()}
+    assert isinstance(structure, Quantity)
+    return f"{simplify_quantity(structure).units:~}"

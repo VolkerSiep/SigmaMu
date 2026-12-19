@@ -1,9 +1,11 @@
+from importlib.metadata import version as _get_version
 from logging import getLogger, NullHandler
 
 from .core.utilities.quantity import (
-    Quantity, SymbolQuantity, base_unit, base_magnitude, QFunction,
+    Quantity, SymbolQuantity, base_unit, base_magnitude,
     simplify_quantity, qsum, qvertcat, qpow, conditional, jacobian,
     unit_registry, extract_units_dictionary)
+from .core.utilities.qfunction import QFunction
 from .core.utilities.qstructures import (
     QuantityDict, extract_sub_structure, parse_quantities_in_struct,
     quantity_dict_to_strings, log, log10, sqrt, exp, sin, cos, tan, arcsin,
@@ -30,14 +32,15 @@ from .core.thermo.material import MaterialDefinition, Material, MaterialSpec
 
 from .core.model.base import Model
 from .core.model.amodel import AModel
-from .core.model.numeric import NumericHandler
-from .core.solver.simulation import SimulationSolver
-
-# for convenience:
-NH = NumericHandler  # allows shorter constants, such as NH.THERMO_PARAMS
+from .core.numeric import NumericHandler, NHKeys
+from .core.numeric.filter import PropertyFilter
+from .core.solver.simulation.solver import SimulationSolver
+from .core.solver.simulation.config import SimulationSolverConfig
+from .core.solver.thermofit.solver import ThermoFitSolver
+from .core.solver.thermofit.evaluator import ThermoFitEvaluator
 
 # versioning
-from ._version import version as __version__
+__version__ = _get_version("SigmaMu")
 
 # logging
 logger = getLogger(__name__)

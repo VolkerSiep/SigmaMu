@@ -1,22 +1,54 @@
 """This module defines types of complex data structures"""
 
-# stdlib
-from typing import TypeVar, Self, TypeAliasType
+from __future__ import annotations
 from collections.abc import Mapping, MutableMapping
+from typing import Protocol, runtime_checkable
+from scipy.sparse import csr_array
+from numpy.typing import NDArray
 
-VT = TypeVar("VT")
-"""An arbitrary value type"""
 
-Map = Mapping[str, VT]
+type Map[T] = Mapping[str, T]
 """A mapping of strings to another type"""
 
-MutMap = MutableMapping[str, VT]
-"""A mutable mapping of strings to another type"""
-
-NestedMap = TypeAliasType("NestedMap", Map[VT | "NestedMap[VT]"],
-                          type_params=(VT, ))
+type NestedMap[T] = Map[T | NestedMap[T]]
 """A nested mapping of strings to another type"""
 
-NestedMutMap = TypeAliasType("NestedMutMap", MutMap[VT | "NestedMutMap[VT]"],
-                             type_params=(VT, ))
+type MutMap[T] = MutableMapping[str, T]
+"""A mutable mapping of strings to another type"""
+
+type NestedMutMap[T] = MutMap[T | NestedMutMap[T]]
 """A nested mutable mapping of strings to another type"""
+
+type NestedStrDict[T] = dict[str, T | NestedStrDict[T]]
+"""A nested dictionary with strings as keys"""
+
+
+@runtime_checkable
+class LinearSolver(Protocol):
+    """A Protocol class to describe a valid linear solver. A simplest
+    implementation would be
+
+    .. code-block::
+
+        from scipy.sparse.linalg import spsolve
+
+        class MySolver:
+            def reset(self):
+                pass
+
+            def solve(self, matrix, rhs):
+                return spsolve(matrix, rhs)
+    """
+
+    def reset(self):
+        """In case the solver utilizes any pre-conditioning to enhance
+        subsequent solving of similar matrices, this method can be used
+        to signal a new run with a fresh matrix.
+        """
+        ...
+
+    def solve(self, matrix: csr_array, rhs: NDArray) -> NDArray:
+        """This is the actual solve method with the common signature as for
+        ``scipy.sparse.linalg.spsolve``.
+        """
+        ...

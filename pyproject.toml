@@ -5,15 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "SigmaMu"
 description = "Equation oriented process modelling library"
+version = "1.0"  # THIS IS THE MASTER TAG FOR THE VERSION
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [
     { name = "Volker Siepmann", email = "volker.siepmann@gmail.com" }
 ]
 license = { text = "LGPL-3.0-or-later" }
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 keywords = ["thermodynamics", "modelling"]
 classifiers = [
-    "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Chemistry",
@@ -23,12 +23,10 @@ dependencies = [
     "pint",
     "numpy",
     "scipy",
-    "pypardiso",
     "casadi",
     "pyyaml",
+    "pydantic"
 ]
-
-dynamic = ["version"]
 
 [project.urls]
 Homepage = "https://github.com/VolkerSiep/SigmaMu"
@@ -47,30 +45,35 @@ doc = [
 dist = [
     "build",
     "twine",
+    "setuptools",
+    "wheel"
 ]
 
 test = [
     "pytest",
     "pytest-doctestplus",
+    "pytest-cov"
 ]
 
 dev = [
     "matplotlib",
-    "scipy-stubs",
     "pytest",
     "pytest-doctestplus",
+    "pytest-cov",
     "build",
     "twine",
     "Sphinx",
     "sphinxcontrib-bibtex",
     "sphinx-copybutton",
+    "setuptools",
+    "wheel",
+    "pandas",
+    "pandas-stubs",
+    "scipy-stubs",
 ]
 
 [tool.setuptools]
 include-package-data = true
-
-[tool.setuptools.dynamic]
-version = { attr = "simu._version.version" }
 
 [tool.setuptools.package-data]
 simu = ["py.typed"]
@@ -78,3 +81,28 @@ simu = ["py.typed"]
     "src/simu/**/*.yml",
     "src/simu/core/data/uom_definitions.txt",
 ]
+
+[tool.pytest.ini_options]
+doctest_plus = "enabled"
+addopts = "--doctest-rst -q --tb=short -s --cov --cov-report=html"
+log_format = "%(asctime)s %(levelname)s %(message)s"
+log_date_format = "%Y-%m-%d %H:%M:%S"
+testpaths = [
+    "doc/source",
+    "src/simu",
+    "unittests"
+]
+norecursedirs =  [
+    "src/simu/examples"
+]
+
+[tool.coverage.run]
+branch = true
+omit = [
+    "src/simu/examples/**",
+    "**/__init__.py"
+]
+
+[tool.coverage.report]
+skip_covered = true
+

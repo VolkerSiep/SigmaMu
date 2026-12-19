@@ -1,0 +1,43 @@
+datasets:
+  vle_1bar:
+    source: fictive
+    columns: [ T, p, x, y, w ]
+    uom: [degC, bar, "%", "%", ""]
+    data:
+      - [ 100, 1, 20, 40, 1 ]
+      - [ 110, 1, 30, 50, 1 ]
+      - [ 120, 1, 40, 60, 1 ]
+      - [ 130, 1, 50, 70, 2 ]
+      - [ 140, 1, 60, 80, 0 ]
+
+contributions:
+  vle:
+    dataset_id: vle_1bar
+    model_id: vle_fit
+    data_to_model:
+      T: {path: [T]}  # temperature
+      p: {path: [p]}  # pressure
+      x: {path: [x]}  # liquid fraction
+      y: {path: [y]}  # gas fraction
+      w: {path: [w]}  # weight factor
+    penalties:
+      - [dmu_norm, H2O]
+      - [dmu_norm, CO2]
+
+evaluations:
+  vle_p:
+    dataset_id: vle_1bar
+    model_id: vle_eval_p
+    data_to_model:
+      T: {path: [T]}
+      x: {path: [x]}
+    properties:
+      p_hat: {path: [p], uom: bar}
+      y_hat: {path: [y], uom: "%"}
+
+parameters:
+  a_b:
+    path: [a, b]
+    default: 100 degC
+    lower: 200 K
+

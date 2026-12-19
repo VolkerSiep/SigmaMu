@@ -3,20 +3,27 @@ Types
 
 Map
 ---
-.. autodata:: simu.core.utilities.types.Map
-   :annotation:
+.. autotype:: simu.core.utilities.types.Map
 
 MutMap
 ------
-.. autodata:: simu.core.utilities.types.MutMap
-   :annotation:
+.. autotype:: simu.core.utilities.types.MutMap
+
 
 NestedMap
 ---------
-.. autodata:: simu.core.utilities.types.NestedMap
-   :annotation:
+.. autotype:: simu.core.utilities.types.NestedMap
 
 NestedMutMap
 ------------
-.. autodata:: simu.core.utilities.types.NestedMutMap
-   :annotation:
+.. autotype:: simu.core.utilities.types.NestedMutMap
+
+NestedStrDict
+-------------
+.. autotype:: simu.core.utilities.types.NestedStrDict
+
+
+LinearSolver
+------------
+.. autoclass:: simu.core.utilities.types.LinearSolver
+   :members: reset, solve

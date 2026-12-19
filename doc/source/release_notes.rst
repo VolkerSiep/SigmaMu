@@ -1,11 +1,50 @@
+=============
 Release notes
 =============
 
-V1.0b1
-------
-Changes up to this point are not documented as they are part of the initial development with no prior release.
-However, the most recent changes made are
+V1.0
+====
+Changes
+-------
+- Added solver for thermodynamic data fitting and evaluation as :class:`~simu.ThermoFitSolver` and :class:`~simu.ThermoFitEvaluator`.
+- Included thermodynamic data fit examples on tin transition temperature, water and NaCl solution.
+- Use of ``pydantic`` to validate all configuration structures.
+- Improved solver performance by optimizing parameter house-keeping
+- Internal refactoring of :class:`~simu.NumericHandler` class.
 
+Migration guide from V1.0b2
+---------------------------
+- If client code imported :class:`~simu.NumericHandler` previously from ``simu.core.model.numeric``,
+  the module path has changed to ``simu.core.numeric``. However, the preferred way to import
+  commonly used components is directly from the root module: ``from simu import NumericHandler``.
+- Data files in ``simu.app.data`` have been reorganized. For instance, thermodynamic parameter
+  files are moved into a ``parameters`` subfolder.
+
+V1.0b2
+======
+Changes
+-------
+- Changed :class:`~simu.NumericHandler` constants into ``StrEnum`` :class:`~simu.NHKeys` class and removed alias ``NH`` for :class:`~simu.NumericHandler`.
+- :class:`~simu.NumericHandler` constructor argument ``port_properties`` is now keyword-only.
+- ``property_filter`` argument added to constructor of :class:`~simu.NumericHandler`, plus offering of base-class and
+  a concrete implementation to demonstrate and facilitate filtering of calculated properties.
+
+
+Migration guide from V1.0b1
+---------------------------
+- If ``from simu import NH`` was used, revert back to ``from simu import NumericHandler`` and use :class:`~simu.NumericHandler`
+  to address the class, except its constants.
+- To address the constants of :class:`~simu.NumericHandler`, now import ``from simu import NHKeys``. The keys are
+  documented as :class:`~simu.NHKeys`.
+
+
+V1.0b1
+======
+Changes up to this point are not documented as they are part of the initial development with no prior release.
+However, the most recent changes made are listed below.
+
+Changes
+-------
 - Added Pitzer Gibbs excess model, including Pitzer-Debye-Hückel contribution, binary and ternary parameters.
 - Added an extended Barin heat capacity contribution
 - Added IAPWS steam/water model

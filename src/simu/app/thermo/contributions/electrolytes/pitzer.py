@@ -124,7 +124,7 @@ class ExcessBasePitzer(ThermoContribution):
 
     @abstractmethod
     def define_chi(self, res: MutMap[Quantity]) -> Map[Quantity]:
-        """
+        r"""
         Provide dimensionless residual contribution :math:`\chi(T, I, b_i)`
         and the partial derivatives :math:`\chi_T` (``chi_t``),
         :math:`\chi_I` (``chi_i``) and :math:`\chi_{b}` (``chi_b``).
@@ -316,6 +316,7 @@ class PitzerBinaryInteraction(ExcessBasePitzer):
 
         res["pitzer_bin_chi"] = chi
         return {"chi": chi, "chi_t": chi_t, "chi_i": chi_i, "chi_b": chi_b}
+
 
 @registered_contribution
 class PitzerTernaryInteraction(ExcessBasePitzer):

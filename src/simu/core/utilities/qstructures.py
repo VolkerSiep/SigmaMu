@@ -1,15 +1,19 @@
 """This module contains data structures that build on the quantity datatype"""
 
 # stdlibs
-from typing import Union, TypeVar, Self
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import (
+    Callable, Iterable, Mapping, MutableMapping, Iterator, Sequence)
+from dataclasses import dataclass
 
 # external libs
 import casadi as cas
+from numpy import hstack
 
 # internal libs
+from .structures import (
+    flatten_dictionary, path_to_flat_key, unflatten_dictionary)
 from .quantity import Quantity, SymbolQuantity, base_unit, qvertcat, qpow, qsqrt
-from .types import NestedMap
+from .types import Map, NestedMap, NestedStrDict, NestedMutMap
 from .errors import DimensionalityError
 
 
@@ -19,7 +23,7 @@ class ParameterDictionary(dict):
     methods.
     """
     class SparseArray(dict):
-        """This helper class represents a nexted dictionary that contains
+        """This helper class represents a nested dictionary that contains
         an arbitrary level of nested keys to address a value that is
         represented by a quantity. """
 
@@ -66,7 +70,7 @@ class ParameterDictionary(dict):
         contains the following entry:
 
             >>> print(pdict)
-            {'speed': <Quantity(speed, 'meter / second')>}
+            {'speed': Quantity(SX(speed), "meter / second")}
         """
         unit = base_unit(unit)
         quantity = SymbolQuantity(key, unit)
@@ -87,9 +91,9 @@ class ParameterDictionary(dict):
 
             >>> from pprint import pprint
             >>> pprint(pdict)
-            {'velocity': {'x': <Quantity(velocity.x, 'meter / second')>,
-                          'y': <Quantity(velocity.y, 'meter / second')>,
-                          'z': <Quantity(velocity.z, 'meter / second')>}}
+            {'velocity': {'x': Quantity(SX(velocity.x), "meter / second"),
+                          'y': Quantity(SX(velocity.y), "meter / second"),
+                          'z': Quantity(SX(velocity.z), "meter / second")}}
         """
         unit = base_unit(unit)
         self[key] = {s: SymbolQuantity(f"{key}.{s}", unit) for s in sub_keys}
@@ -105,15 +109,15 @@ class ParameterDictionary(dict):
             >>> binaries = [("H2O", "CO2"), ("H2O", "CH4")]
             >>> from pprint import pprint
             >>> pprint(pdict.register_sparse_matrix("K_ij", binaries, "K"))
-            {'H2O': {'CH4': <Quantity(K_ij.H2O.CH4, 'kelvin')>,
-                     'CO2': <Quantity(K_ij.H2O.CO2, 'kelvin')>}}
+            {'H2O': {'CH4': Quantity(SX(K_ij.H2O.CH4), "kelvin"),
+                     'CO2': Quantity(SX(K_ij.H2O.CO2), "kelvin")}}
 
         After above call, the dictionary contains the following entries:
 
             >>> from pprint import pprint
             >>> pprint(pdict)
-            {'K_ij': {'H2O': {'CH4': <Quantity(K_ij.H2O.CH4, 'kelvin')>,
-                              'CO2': <Quantity(K_ij.H2O.CO2, 'kelvin')>}}}
+            {'K_ij': {'H2O': {'CH4': Quantity(SX(K_ij.H2O.CH4), "kelvin"),
+                              'CO2': Quantity(SX(K_ij.H2O.CO2), "kelvin")}}}
         """
         unit = base_unit(unit)
         res = ParameterDictionary.SparseArray(order=2)
@@ -134,15 +138,15 @@ class ParameterDictionary(dict):
             >>> ternaries = [("A", "B", "C"), ("A", "C", "D")]
             >>> from pprint import pprint
             >>> pprint(pdict.register_sparse_3d("C", ternaries, "K"))
-            {'A': {'B': {'C': <Quantity(C.A.B.C, 'kelvin')>},
-                   'C': {'D': <Quantity(C.A.C.D, 'kelvin')>}}}
+            {'A': {'B': {'C': Quantity(SX(C.A.B.C), "kelvin")},
+                   'C': {'D': Quantity(SX(C.A.C.D), "kelvin")}}}
 
         After above call, the dictionary contains the following entries:
 
             >>> from pprint import pprint
             >>> pprint(pdict)
-            {'C': {'A': {'B': {'C': <Quantity(C.A.B.C, 'kelvin')>},
-                            'C': {'D': <Quantity(C.A.C.D, 'kelvin')>}}}}
+            {'C': {'A': {'B': {'C': Quantity(SX(C.A.B.C), "kelvin")},
+                         'C': {'D': Quantity(SX(C.A.C.D), "kelvin")}}}}
         """
         unit = base_unit(unit)
         res = ParameterDictionary.SparseArray(order=3)
@@ -173,12 +177,12 @@ class ParameterDictionary(dict):
         return qvertcat(*entry.values())
 
 
-_OType = Union[float, Quantity, Mapping[str, Quantity]]
-_SType = Union[float, cas.SX]
+type _OType = float | Quantity | Mapping[str, Quantity]
+type _SType = float | cas.SX
 
 
 class QuantityDict(dict[str, Quantity]):
-    """Many properties on process modelling level are vectorial. This includes
+    """Many properties on process modeling level are vectorial. This includes
     any species-specific properties, such as for instance mole fractions,
     chemical potentials or partial enthalpy. By keeping such data in instances
     of this class, they can always be accessed as a dictionary, using the
@@ -237,7 +241,7 @@ class QuantityDict(dict[str, Quantity]):
     """
     @classmethod
     def from_vector_quantity(cls, quantity: Quantity,
-                             keys: list[str]) -> Self:
+                             keys: list[str]) -> QuantityDict:
         """As the magnitude of a ``Quantity`` can be a container itself,
         this convenience factory method combines such a vector quantity with
         a set of given keys into a ``QuantityDict`` object
@@ -259,50 +263,46 @@ class QuantityDict(dict[str, Quantity]):
                              f"{l_magnitude} != {len(keys)}")
         return cls({key: quantity[k] for k, key in enumerate(keys)})
 
-    def __add__(self, other: _OType) -> Self:
-        try:
-            items = other.items()
-        except AttributeError:
+    def __add__(self, other: _OType) -> QuantityDict:
+        if not isinstance(other, Mapping):
             return QuantityDict({k: v + other for k, v in self.items()})
 
         result = self.copy()
-        for key, value in items:
+        for key, value in other.items():
             result[key] = (result[key] + value) if key in self else value
         return QuantityDict(result)
 
-    def __radd__(self, other: _OType) -> Self:
+    def __radd__(self, other: _OType) -> QuantityDict:
         return self + other
 
-    def __mul__(self, other: _OType) -> Self:
-        try:
-            other.items()
-        except AttributeError:
-            return QuantityDict({k: v * other for k, v in self.items()})
+    def __mul__(self, other: _OType) -> QuantityDict:
+        if isinstance(other, Mapping):
+            result = {k: v * other[k] for k, v in self.items() if k in other}
+        else:
+            result = {k: v * other for k, v in self.items()}
 
-        result = {k: v * other[k] for k, v in self.items() if k in other}
         return QuantityDict(result)
 
-    def __rmul__(self, other: _OType) -> Self:
+    def __rmul__(self, other: _OType) -> QuantityDict:
         return self * other
 
-    def __pos__(self) -> Self:
+    def __pos__(self) -> QuantityDict:
         return self
 
-    def __neg__(self) -> Self:
+    def __neg__(self) -> QuantityDict:
         return QuantityDict({k: -v for k, v in self.items()})
 
-    def __sub__(self, other: _OType) -> Self:
+    def __sub__(self, other: _OType) -> QuantityDict:
+        if isinstance(other, Mapping) and not isinstance(other, QuantityDict):
+            other = QuantityDict({k: -v for k, v in self.items()})
         return self + (-other)
 
-    def __rsub__(self, other: _OType) -> Self:
+    def __rsub__(self, other: _OType) -> QuantityDict:
         return (-self) + other
 
-    def __truediv__(self, other: _OType) -> Self:
-        try:
-            other.items()
-        except AttributeError:
+    def __truediv__(self, other: _OType) -> QuantityDict:
+        if not isinstance(other, Mapping):
             return QuantityDict({k: v / other for k, v in self.items()})
-
         try:
             result = {k: v / other[k] for k, v in self.items()}
         except KeyError:
@@ -310,20 +310,18 @@ class QuantityDict(dict[str, Quantity]):
             raise ZeroDivisionError(msg) from None
         return QuantityDict(result)
 
-    def __rtruediv__(self, other: _OType) -> Self:
-        try:
-            items = other.items()
-        except AttributeError:
+    def __rtruediv__(self, other: _OType) -> QuantityDict:
+        if not isinstance(other, Mapping):
             return QuantityDict({k: other / v for k, v in self.items()})
 
         try:
-            result = {k: v / self[k] for k, v in items}
+            result = {k: v / self[k] for k, v in other.items()}
         except KeyError:
             msg = "Missing denominator element in QuantityDict division"
             raise ZeroDivisionError(msg) from None
         return QuantityDict(result)
 
-    def __matmul__(self, other: Self) -> Quantity:
+    def __matmul__(self, other: QuantityDict) -> Quantity:
         """Can assume other to be QuantityDict, otherwise use
         *-operator instead."""
         return (self * other).sum()
@@ -332,28 +330,24 @@ class QuantityDict(dict[str, Quantity]):
         """For 2 vectors, scalar product is commutative"""
         return other @ self
 
-    def __pow__(self, other: _OType) -> Self:
-        try:
-            items = other.items()
-        except AttributeError:
+    def __pow__(self, other: _OType) -> QuantityDict:
+        if not isinstance(other, Mapping):
             result = {k: qpow(v, other) for k, v in self.items()}
         else:
             result = {k: qpow(v, other.get(k, 0)) for k, v in self.items()}
-            for k, v in items:
+            for k, v in other.items():
                 if k not in self:
-                    result[k] = qpow(0.0, v)
+                    result[k] = qpow(Quantity(0.0), v)
         return QuantityDict(result)
 
-    def __rpow__(self, other: _OType) -> Self:
-        try:
-            items = other.items()
-        except AttributeError:
+    def __rpow__(self, other: _OType) -> QuantityDict:
+        if not isinstance(other, Mapping):
             result = {k: qpow(other, v) for k, v in self.items()}
         else:
             result = {k: qpow(other.get(k, 0) , v) for k, v in self.items()}
-            for k, v in items:
+            for k, v in other.items():
                 if k not in self:
-                    result[k] = qpow(v, 0.0)
+                    result[k] = qpow(v, Quantity(0.0))
         return QuantityDict(result)
 
     def sum(self) -> Quantity:
@@ -369,11 +363,11 @@ class QuantityDict(dict[str, Quantity]):
         return sum(self.values())  # type: ignore[type-error]
 
 
-_V = TypeVar("_V", float, Quantity, Mapping[str, Quantity])
-UNFUNC_TYPE = Callable[[_V], _V]
+type V = float | Quantity | Mapping[str, Quantity]
+type UFuncType[T: V] = Callable[[T], T]
 
 
-def unary_func(quantity: _V, func: UNFUNC_TYPE) -> _V:
+def unary_func[V](quantity: V, func: UFuncType) -> V:
     """Call a unary function that requires a dimensionless argument on the
     argument, accepting that argument to be a float, a scalar quantity,
     a symbolic quantity, or a QuantityDict object (well, any dictionary
@@ -397,7 +391,7 @@ def unary_func(quantity: _V, func: UNFUNC_TYPE) -> _V:
     return QuantityDict({k: unary_func(v, func) for k, v in items})
 
 
-def sqrt(quantity: _V) -> _V:
+def sqrt[V](quantity: V) -> V:
     """The square root function is a special case of a unary function in that
     the argument is not required to be dimensionless.
 
@@ -405,7 +399,7 @@ def sqrt(quantity: _V) -> _V:
     ...         "B": Quantity("1 m**2"),
     ...         "C": Quantity("2500 cm**2")})
     >>> print(sqrt(a))
-    {'B': <Quantity(1.0, 'meter')>, 'C': <Quantity(50.0, 'centimeter')>}
+    {'B': Quantity(1.0, "meter"), 'C': Quantity(50.0, "centimeter")}
     """
     try:
         items = quantity.items()
@@ -414,14 +408,14 @@ def sqrt(quantity: _V) -> _V:
     return QuantityDict({k: qsqrt(v) for k, v in items})
 
 
-def log(quantity: _V) -> _V:
+def log[V](quantity: V) -> V:
     """Determine natural logarithms, considering units of
     measurements. The main intent is to use this version for symbolic
     quantities and QuantityDict objects, but it also works on floats.
 
     >>> x = Quantity(10.0, "cm/m")
     >>> log(x)
-    <Quantity(-2.30258509, 'dimensionless')>
+    Quantity(-2.3025850929940455, "dimensionless")
 
     >>> a = {"A": SymbolQuantity("A", "dimless"),
     ...      "B": SymbolQuantity("B", "dimless")}
@@ -431,31 +425,117 @@ def log(quantity: _V) -> _V:
     B: log(B)
 
     >>> log(10)
-    <Quantity(2.30258509, 'dimensionless')>
+    Quantity(2.302585092994046, "dimensionless")
 
     The other unary functions are defined in the same manner.
     """
     return unary_func(quantity, cas.log)
 
 
-log10: UNFUNC_TYPE = lambda x: unary_func(x, cas.log10)
-exp: UNFUNC_TYPE = lambda x: unary_func(x, cas.exp)
-sin: UNFUNC_TYPE = lambda x: unary_func(x, cas.sin)
-cos: UNFUNC_TYPE = lambda x: unary_func(x, cas.cos)
-tan: UNFUNC_TYPE = lambda x: unary_func(x, cas.tan)
-arcsin: UNFUNC_TYPE = lambda x: unary_func(x, cas.arcsin)
-arccos: UNFUNC_TYPE = lambda x: unary_func(x, cas.arccos)
-arctan: UNFUNC_TYPE = lambda x: unary_func(x, cas.arctan)
-sinh: UNFUNC_TYPE = lambda x: unary_func(x, cas.sinh)
-cosh: UNFUNC_TYPE = lambda x: unary_func(x, cas.cosh)
-tanh: UNFUNC_TYPE = lambda x: unary_func(x, cas.tanh)
-arcsinh: UNFUNC_TYPE = lambda x: unary_func(x, cas.arcsinh)
-arccosh: UNFUNC_TYPE = lambda x: unary_func(x, cas.arccosh)
-arctanh: UNFUNC_TYPE = lambda x: unary_func(x, cas.arctanh)
+log10: UFuncType = lambda x: unary_func(x, cas.log10)
+exp: UFuncType = lambda x: unary_func(x, cas.exp)
+sin: UFuncType = lambda x: unary_func(x, cas.sin)
+cos: UFuncType = lambda x: unary_func(x, cas.cos)
+tan: UFuncType = lambda x: unary_func(x, cas.tan)
+arcsin: UFuncType = lambda x: unary_func(x, cas.arcsin)
+arccos: UFuncType = lambda x: unary_func(x, cas.arccos)
+arctan: UFuncType = lambda x: unary_func(x, cas.arctan)
+sinh: UFuncType = lambda x: unary_func(x, cas.sinh)
+cosh: UFuncType = lambda x: unary_func(x, cas.cosh)
+tanh: UFuncType = lambda x: unary_func(x, cas.tanh)
+arcsinh: UFuncType = lambda x: unary_func(x, cas.arcsinh)
+arccosh: UFuncType = lambda x: unary_func(x, cas.arccosh)
+arctanh: UFuncType = lambda x: unary_func(x, cas.arctanh)
 
 
-def parse_quantities_in_struct(struct: Union[NestedMap[str], str])\
-        -> Union[Quantity, NestedMap[Quantity]]:
+@dataclass
+class _FlatQMeta:
+    start: int
+    end: int
+    unit: str
+
+
+class FlatQDictionary(MutableMapping[str, Quantity]):
+    """A flattened representation of the dictionary that stores the values
+    in a single linear array, suitable to be efficiently consumed by
+    :class:`~simu.core.utilities.qfunction.QFunction` objects.
+
+    While single elements can be queried and altered by using the flattened
+    key (see :func:`~simu.core.utilities.structures.flatten_dictionary`),
+    it is not allowed to add or remove items.
+
+    """
+    def __init__(self, source: NestedMap[Quantity], units: Map[str]):
+        """
+        Constructs the flat dictionary object based on
+
+        :param source: The nested map of Quantity objects
+        :param units: The units to be applied for each entry, given the
+          flattened key.
+        """
+        flat = flatten_dictionary(source)
+        self.values = hstack([v.to(units[k]).m for k, v in flat.items()])
+        start = 0
+        self._meta = {
+            key: _FlatQMeta(
+                start=start,
+                end=(start := start + _general_length(value.m)),
+                unit=units[key])
+            for key, value in flat.items()
+        }
+
+    def __setitem__(self, key: str, value: Quantity, /):
+        meta = self._meta[key]
+        assert _general_length(value.m) == meta.end - meta.start
+        self.values[meta.start: meta.end] = value.to(meta.unit).m
+
+    def __delitem__(self, key: str, /):
+        raise RuntimeError("Deletion from FlatQDictionary is not permitted")
+
+    def __getitem__(self, key: str, /) -> Quantity:
+        meta = self._meta[key]
+        value = self.values[meta.start: meta.end]
+        if meta.end - meta.start == 1:
+            value = float(value[0])
+        return Quantity(value, meta.unit)
+
+    def get_by_path(self, path: Sequence[str]) -> Quantity:
+        return self[path_to_flat_key(path)]
+
+    def set_by_path(self, path: Sequence[str], value: Quantity):
+        self[path_to_flat_key(path)] = value
+
+    def __len__(self) -> int:
+        return len(self._meta)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._meta)
+
+    def to_nested_map(self) -> NestedMutMap[Quantity]:
+        return unflatten_dictionary({k: self[k] for k in self})
+
+    def update_nested(self, data: NestedMap[Quantity]):
+        def pairs(d: NestedMap[Quantity] | Quantity, p: list[str]):
+            for k, v in d.items():
+                p2 = p + [k]
+                if isinstance(v, Quantity):
+                    yield p2, v
+                else:
+                    yield from pairs(v, p2)
+
+        for path, value in pairs(data, []):
+            self.set_by_path(path, value)
+
+
+def _general_length(arr) -> int:
+    try:
+        return len(arr)
+    except TypeError:
+        return 1
+
+def parse_quantities_in_struct(
+    struct: NestedMap[str] | str
+) -> Quantity | NestedMap[Quantity]:
     """Return a new struct that contains parsed quantities at the leaf
     values of the given input structure.
 
@@ -468,30 +548,28 @@ def parse_quantities_in_struct(struct: Union[NestedMap[str], str])\
     ...    'speed': {
     ...        'car': '100 km/hr',
     ...        'snail': '1 cm/min',
-    ...        'fingernail': '1.2 mm/day'},
+    ...        'fingernail': '1.2 mm/week'},
     ...    'weight': {
     ...        'car': '1.5 t',
     ...        'snail': '10 g',
     ...        'fingernail': '300 mg'}
     ... })
     >>> pprint(y)
-    {'speed': {'car': <Quantity(100.0, 'kilometer / hour')>,
-               'fingernail': <Quantity(1.2, 'millimeter / day')>,
-               'snail': <Quantity(1.0, 'centimeter / minute')>},
-     'weight': {'car': <Quantity(1.5, 'metric_ton')>,
-                'fingernail': <Quantity(300, 'milligram')>,
-                'snail': <Quantity(10, 'gram')>}}
+    {'speed': {'car': Quantity(100.0, "kilometer / hour"),
+               'fingernail': Quantity(1.2, "millimeter / week"),
+               'snail': Quantity(1.0, "centimeter / minute")},
+     'weight': {'car': Quantity(1.5, "metric_ton"),
+                'fingernail': Quantity(300, "milligram"),
+                'snail': Quantity(10, "gram")}}
     """
-    try:
-        items = struct.items()
-    except AttributeError:
+    if not isinstance(struct, Mapping):
         return Quantity(struct)
-    return {key: parse_quantities_in_struct(value) for key, value in items}
+    return {k: parse_quantities_in_struct(v) for k, v in struct.items()}
 
 
 def quantity_dict_to_strings(struct: Quantity | NestedMap[Quantity],
                              significant_digits: int = 17) \
-        -> str | NestedMap[str]:
+        -> str | NestedStrDict[str]:
     """Return a new structure with the quantity instances replaced by a string
     representation that is parsable by the :class:`simu.Quantity` constructor.
 
@@ -499,31 +577,28 @@ def quantity_dict_to_strings(struct: Quantity | NestedMap[Quantity],
 
     >>> from pprint import pprint
     >>> from simu import Quantity
-    >>> struct = {'speed': {'car': Quantity(400 / 3, 'kilometer / hour'),
+    >>> data = {'speed': {'car': Quantity(400 / 3, 'kilometer / hour'),
     ...                     'fingernail': Quantity(1.2, 'millimeter / day'),
     ...                     'snail': Quantity(1.0, 'centimeter / minute')},
     ...           'weight': {'car': Quantity(1.5, 'metric_ton'),
     ...                      'fingernail': Quantity(300, 'milligram'),
     ...                      'snail': Quantity(10, 'gram')}}
-    >>> pprint(quantity_dict_to_strings(struct))
+    >>> pprint(quantity_dict_to_strings(data))
     {'speed': {'car': '133.33333333333334 km / h',
                'fingernail': '1.2 mm / d',
                'snail': '1 cm / min'},
      'weight': {'car': '1.5 t', 'fingernail': '300 mg', 'snail': '10 g'}}
 
     """
-    try:
-        items = struct.items()
-    except AttributeError:
+    if isinstance(struct, Quantity):
         return f"{struct:.{significant_digits}g~}"
+
     return {key: quantity_dict_to_strings(value, significant_digits)
-            for key, value in items}
-
-
+            for key, value in struct.items()}
 
 
 def extract_sub_structure(source: NestedMap[Quantity],
-                          structure: NestedMap[str]) -> NestedMap[Quantity]:
+                          structure: NestedMap[str]) -> NestedStrDict[Quantity]:
     """Given a nested structure map ``structure`` that defines the units of
     measurement of leaf value quantities, extract those quantities from a source
     structure ``source``. A ``KeyError`` is raised if the source structure does
@@ -538,20 +613,18 @@ def extract_sub_structure(source: NestedMap[Quantity],
     ...        "d": {"e": Quantity(2, "s"), "f": Quantity(3, "kJ")}}
     >>> struct = {"a": {"b": "m"}, "d": {"e": "s"}}
     >>> print(extract_sub_structure(src, struct))
-    {'a': {'b': <Quantity(1, 'kilometer')>}, 'd': {'e': <Quantity(2, 'second')>}}
+    {'a': {'b': Quantity(1, "kilometer")}, 'd': {'e': Quantity(2, "second")}}
     """
-    def prepare(name: str, key: str, query: NestedMap[str],
+    def prepare(name: str, key: str, query: NestedMap[str] | str,
                 src: NestedMap[Quantity]) -> NestedMap[Quantity]:
         name = f"{name}.{key}" if name else key
+        if isinstance(query, Mapping):
+            return {k: prepare(name, k, q, src[key]) for k, q in query.items()}
         try:
-            items = query.items()
-        except AttributeError:
-            try:
-                src[key].to(query)
-            except DimensionalityError as err:
-                err.extra_msg = f" - Error fetching thermo parameter '{name}'."
-                raise err from None
-            return src[key]
-        return {k: prepare(name, k, q, src[key]) for k, q in items}
-    return {k: prepare("", k, s, source) for k, s in structure.items()}
+            src[key].to(query)
+        except DimensionalityError as err:
+            err.extra_msg = f" - Error fetching thermo parameter '{name}'."
+            raise err from None
+        return src[key]
 
+    return {k: prepare("", k, s, source) for k, s in structure.items()}
