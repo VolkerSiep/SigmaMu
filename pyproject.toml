@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "SigmaMu"
 description = "Equation oriented process modelling library"
-version = "1.0"  # THIS IS THE MASTER TAG FOR THE VERSION
+version = "1.1b1"  # THIS IS THE MASTER TAG FOR THE VERSION
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [
     { name = "Volker Siepmann", email = "volker.siepmann@gmail.com" }
