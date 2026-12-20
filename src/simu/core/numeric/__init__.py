@@ -6,20 +6,19 @@ from collections.abc import Sequence
 from copy import deepcopy
 
 # external
-from numpy import array, hstack, squeeze, asarray
-from casadi import vertcat
+import numpy as np
+import casadi as cas
 
 # internal
-from simu.core.numeric.modelvisitor import (
+from ..utilities.quantity import Quantity
+from ..utilities.qfunction import QFunction
+from ..utilities.structures import flatten_dictionary, unflatten_dictionary
+from ..utilities.types import NestedMap, NestedMutMap, MutMap
+from ..model.base import ModelProxy
+
+from .modelvisitor import (
     fetch_data, fetch_thermo_stores, fetch_store_parameters, fetch_states,
     fetch_residuals, fetch_bounds, fetch_mod_props, fetch_thermo_props)
-from simu.core.utilities.quantity import Quantity
-from simu.core.utilities.qfunction import QFunction
-from simu.core.utilities.structures import (
-    flatten_dictionary, unflatten_dictionary)
-from simu.core.utilities.types import NestedMap, NestedMutMap, MutMap
-from simu.core.model.base import ModelProxy
-
 from .filter import PropertyFilter
 from .keys import NHKeys
 from .state import StateHandler
@@ -226,7 +225,7 @@ class NumericHandler:
     #         self.__arguments = self.__collect_argument_values()
     #     nam, sym, arg = traverse(definition, self.__sym_args, self.__arguments)
     #
-    #     result = Quantity(vertcat(*sym))
+    #     result = Quantity(cas.vertcat(*sym))
     #     self.__sym_args[NHKeys.VECTORS][key] = result
     #     values = Quantity(arg)
     #     self.__arguments[NHKeys.VECTORS][key] = values
@@ -266,7 +265,7 @@ class NumericHandler:
     #
     #     nam, sym = traverse(definition, self.__sym_res)
     #
-    #     result = Quantity(vertcat(*sym))
+    #     result = Quantity(cas.vertcat(*sym))
     #     self.__sym_res[NHKeys.VECTORS][key] = result
     #     self.__vec_res_names[key] = nam
     #     return result
@@ -380,7 +379,7 @@ class VectorMapper:
 
     @property
     def sym_vector(self) -> Quantity:
-        return Quantity(vertcat(*self.raw))
+        return Quantity(cas.vertcat(*self.raw))
 
     @property
     def keys(self) -> list[str]:
@@ -389,6 +388,6 @@ class VectorMapper:
     @property
     def value_vector(self) -> Quantity:
         if not self.raw:
-            return Quantity(array([]))
-        values = hstack([squeeze(asarray(r)) for r in self.raw])
+            return Quantity(np.array([]))
+        values = np.hstack([np.squeeze(np.asarray(r)) for r in self.raw])
         return Quantity(values)

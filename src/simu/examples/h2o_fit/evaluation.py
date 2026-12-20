@@ -2,7 +2,7 @@ from pathlib import Path
 from yaml import safe_load
 from pandas import DataFrame
 from simu import ThermoFitEvaluator, parse_quantities_in_struct
-from simu.examples.plotting import pyplot
+from simu.examples.plotting import plt
 from simu.examples.h2o_fit.common import define_models, load_definition
 
 
@@ -35,7 +35,7 @@ def main(figure_file: Path | None = None):
     definition = load_definition()
     models = define_models()
 
-    fig, ax = pyplot.subplots(
+    fig, ax = plt.subplots(
         ncols=2, nrows=3, figsize=(9, 7), sharex=True, layout="tight"
     )
 
@@ -55,9 +55,9 @@ def main(figure_file: Path | None = None):
     ax[0][0].legend(loc="best", title="Pressure [bar]", ncol=2)
 
     if figure_file is None:
-        pyplot.show()
+        plt.show()
     else:
-        pyplot.savefig(figure_file)
+        plt.savefig(figure_file)
 
 
 if __name__ == '__main__':
