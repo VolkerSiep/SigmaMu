@@ -304,6 +304,6 @@ class SRKAlphaFunction(ThermoContribution):
         temp, critical_temp, m_fac = res["T"], res["_T_c"], res["_m_factor"]
 
         # define sub and super-critical expression
-        alpha_root = 1 + m_fac * (1 - sqrt(temp / critical_temp))
+        alpha_root = m_fac * (1 - sqrt(temp / critical_temp)) + 1
         res["_alpha"] = alpha_root * alpha_root
 

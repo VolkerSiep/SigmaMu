@@ -1,9 +1,8 @@
-from casadi import DM
+import casadi as cas
 
 from simu import (
     ThermoContribution, qsum, registered_contribution, Quantity,
     SpeciesDefinition, qvertcat, exp, R_GAS)
-from simu.core.utilities.types import MutMap
 
 
 @registered_contribution
@@ -146,12 +145,12 @@ class Elemental(ThermoContribution):
         all_elements = set()
         for definition in self.species_definitions.values():
             all_elements |= definition.elements.keys()
-        all_elements = sorted(all_elements)
+        all_elements = list(sorted(all_elements))
         aw = SpeciesDefinition.formula_parser.atomic_weights
         w_e = qvertcat(*[aw[e] for e in all_elements])
 
         # create stoichiometry matrix
-        stoichiometry = Quantity(DM(
+        stoichiometry = Quantity(cas.DM(
             [[definition.elements.get(e, 0) for e in all_elements]
             for definition in self.species_definitions.values()]))
 

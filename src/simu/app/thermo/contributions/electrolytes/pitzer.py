@@ -1,8 +1,11 @@
 from abc import abstractmethod
 
-from casadi import SX, DM
-from simu import (ThermoContribution, registered_contribution, Quantity,
-                  N_A, E_0, EPS_0, K_B, R_GAS, PI, sqrt, log, exp, qvertcat)
+import casadi as cas
+
+from simu.core.thermo.contribution import ThermoContribution, registered_contribution
+from simu.core.utilities.quantity import  Quantity
+from simu.core.utilities.qstructures import sqrt, log, exp, qvertcat
+from simu.core.utilities.constants import N_A, E_0, EPS_0, K_B, R_GAS, PI
 from simu.core.utilities.types import Map, MutMap
 
 _M0 = Quantity(1.0, "mol/kg")
@@ -292,7 +295,7 @@ class PitzerBinaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(SX.zeros(len(self.species)))
+        chi_b = Quantity(cas.SX.zeros(len(self.species)))
 
         for k in (0, 1):
             for m in range(5):
@@ -369,7 +372,7 @@ class PitzerTernaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j, idx_k)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(SX.zeros(len(self.species)))
+        chi_b = Quantity(cas.SX.zeros(len(self.species)))
 
         for m in range(5):
             p_name = f"gamma_{m+1}"

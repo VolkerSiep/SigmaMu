@@ -1,6 +1,6 @@
 from numpy.ma.core import equal
 
-from simu import AModel
+from simu.core.model.amodel import AModel
 from .basic import SpeciesBalance, EnthalpyBalance
 
 

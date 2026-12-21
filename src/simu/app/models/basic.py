@@ -1,7 +1,7 @@
 from collections.abc import Container, Iterator
 
 from abc import ABC
-from simu import AModel, QuantityDict, Quantity, MaterialSpec
+from simu import AModel, MaterialSpec
 
 
 class MultiNode(AModel, ABC):

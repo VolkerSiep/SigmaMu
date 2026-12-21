@@ -2,8 +2,8 @@
 from abc import ABC, abstractmethod
 
 # external modules
-from casadi import SX
-from numpy import roots
+import numpy as np
+import casadi as cas
 
 # internal modules
 from simu.core.thermo.state import InitialState
@@ -12,7 +12,6 @@ from simu.core.utilities.quantity import (
     base_magnitude, jacobian, qsum, Quantity)
 from simu.core.utilities.constants import R_GAS
 from simu.core.utilities.qstructures import log
-from simu.core.utilities.types import MutMap
 
 
 class RedlichKwongEOS(ThermoContribution, ABC):
@@ -142,9 +141,9 @@ class RedlichKwongEOS(ThermoContribution, ABC):
             C_t = res[f"{c_name}_T"] = jacobian(res[c_name], T)
             C_n = res[f"{c_name}_n"] = jacobian(res[c_name], n).T  # jacobian transposes
         else:
-            C = res[c_name] = Quantity(SX(1, 1), "m**3/mol") * n.units
-            C_t = res[f"{c_name}_T"] = Quantity(SX(1, 1), "m**3/mol/K") * n.units
-            C_n = res[f"{c_name}_n"] = Quantity(SX(*n.shape), "m**3/mol")
+            C = res[c_name] = Quantity(cas.SX(1, 1), "m**3/mol") * n.units
+            C_t = res[f"{c_name}_T"] = Quantity(cas.SX(1, 1), "m**3/mol/K") * n.units
+            C_n = res[f"{c_name}_n"] = Quantity(cas.SX(*n.shape), "m**3/mol")
 
         # common terms
         N = qsum(n)
@@ -180,10 +179,10 @@ class RedlichKwongEOS(ThermoContribution, ABC):
         the vector quantity of volumes based on these"""
         T, p, n = state.temperature, state.pressure, state.mol_vector
         A, B, C = [properties[f"_ceos_{i}"] for i in "abc"]
-        NRT = sum(n) * R_GAS * T
+        NRT = qsum(n) * R_GAS * T
         alpha = float(A * p / (NRT * NRT))  # must be dimensionless
         beta = float(B * p / NRT)  # dito
-        zeros = roots([1, -1, alpha - beta * (1 + beta), -alpha * beta])
+        zeros = np.roots([1, -1, alpha - beta * (1 + beta), -alpha * beta])
         zeros = zeros[abs(zeros.imag) < 1e-7 * abs(zeros)]
         return zeros[zeros > beta].real * NRT / p - C
 
@@ -198,8 +197,8 @@ class RedlichKwongEOS(ThermoContribution, ABC):
 class RedlichKwongEOSLiquid(RedlichKwongEOS):
     """As a subclass of
     :class:`~simu.app.thermo.contributions.cubic.rk.RedlichKwongEOS`, this
-    entity specialises on describing liquid (and super-critical) phases.
-    The distinct element is the initialisation.
+    entity specializes on describing liquid (and super-critical) phases.
+    The distinct element is the initialization.
     """
 
     def initial_state(self, state, properties):
