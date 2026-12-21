@@ -87,7 +87,8 @@ simu = ["py.typed"]
 
 [tool.pytest.ini_options]
 doctest_plus = "enabled"
-addopts = "--doctest-rst -q --tb=short -s --cov --cov-report=html"
+# addopts = "--doctest-rst -q --tb=short -s --cov --cov-report=html"
+addopts = "--doctest-rst -q --tb=short -s"
 log_format = "%(asctime)s %(levelname)s %(message)s"
 log_date_format = "%Y-%m-%d %H:%M:%S"
 testpaths = [
@@ -99,13 +100,13 @@ norecursedirs =  [
     "src/simu/examples"
 ]
 
-[tool.coverage.run]
-branch = true
-omit = [
-    "src/simu/examples/**",
-    "**/__init__.py"
-]
-
-[tool.coverage.report]
-skip_covered = true
+#[tool.coverage.run]
+#branch = true
+#omit = [
+#    "src/simu/examples/**",
+#    "**/__init__.py"
+#]
+#
+#[tool.coverage.report]
+#skip_covered = true
 

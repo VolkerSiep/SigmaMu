@@ -1,14 +1,14 @@
-from __future__ import annotations
 from typing import TYPE_CHECKING, Any
+
 from pydantic import BaseModel, Field
-from numpy import sqrt, zeros_like
+import numpy as np
 from numpy.linalg import norm, solve
-from scipy.sparse import diags
+from scipy.sparse import diags, csr_array
 from scipy.sparse.linalg import spsolve
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    from scipy.sparse import csr_array
+
 
 class ScaledLinearSparseSolverConfig(BaseModel):
     """Configuration options for the :class:`ScaledLinearSparseSolver`.
@@ -65,17 +65,16 @@ class ScaledLinearSparseSolver:
     This dense solver is normally robust unless the matrix truly is bad
     conditioned.
     """
-    def __init__(self,
-                 config: ScaledLinearSparseSolverConfig | None = None,
-                 **options: Any):
+    def __init__(
+            self, config: ScaledLinearSparseSolverConfig | None = None,
+            **options: Any
+    ):
         config = config or ScaledLinearSparseSolverConfig()
         self.config = config.model_copy(update=options)
 
-    def reset(self):
-        pass
+    def reset(self): pass
 
     def solve(self, matrix: csr_array, rhs: NDArray) -> NDArray:
-
         s_x = 1
         # scale system if demanded
         if self.config.num_scale:
@@ -83,10 +82,12 @@ class ScaledLinearSparseSolver:
             rhs = rhs / s_r
 
         if norm(rhs) == 0.0:
-            return zeros_like(rhs)
+            return np.zeros_like(rhs)
 
         # solve with sparse solver
         x = spsolve(matrix, rhs)
+        assert isinstance(matrix, csr_array)
+        assert isinstance(x, np.ndarray)
         error = _residual(matrix, rhs, x)
         if error < self.config.res_tol:
             return x / s_x
@@ -110,12 +111,12 @@ class ScaledLinearSparseSolver:
         total_row_norms = 1
         size = matrix.shape[0]
         for i in range(self.config.num_scale):
-            col_norms = sqrt(matrix.power(2).sum(axis=0))
+            col_norms = np.sqrt(matrix.power(2).sum(axis=0))
             col_norms[col_norms == 0] = 1.0
             total_col_norms *= col_norms
             matrix = matrix @ diags(1.0 / col_norms)
 
-            row_norms = sqrt(matrix.power(2).sum(axis=1))
+            row_norms = np.sqrt(matrix.power(2).sum(axis=1))
             row_norms[row_norms == 0] = 1.0
             total_row_norms *= row_norms
             matrix = (matrix.T @ diags(1.0 / row_norms)).T
@@ -139,8 +140,7 @@ class NumpySolver:
     def __init__(self, res_tol=1e-6):
         self.res_tol = res_tol
 
-    def reset(self):
-        pass
+    def reset(self): pass
 
     def solve(self, matrix: csr_array, rhs: NDArray) -> NDArray:
         x = solve(matrix.todense(), rhs)

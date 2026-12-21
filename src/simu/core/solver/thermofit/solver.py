@@ -3,11 +3,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from time import time
 
-from numpy import squeeze, array, vstack, concatenate
+import numpy as np
+import casadi as cas
 from numpy.typing import NDArray
 from numpy.linalg import lstsq, norm
 from scipy.sparse import csr_array
-from casadi import SX, jacobian, jtimes, Function, vertcat
 
 from simu.core.numeric import NumericHandler, NHKeys
 from simu.core.thermo.parameters import AbstractThermoSource
@@ -16,16 +16,19 @@ from simu.core.utilities.types import Map, MutMap, NestedMutMap
 from simu.core.utilities.output import ProgressTableOutput
 from simu.core.utilities.errors import NonSquareSystem
 
+from ..common import (
+    ModelContext, not_finite, assess_residuals,
+    relax, check_model_square, DataRowConverter, replace_qty, extract_qty
+)
 from .config import (
     ThermoFitDefinition, ThermoFitSolverConfig, ThermoFitValidationContext,
     ThermoFitContribution, ThermoFitParameter, DataSet
 )
 from .report import (
     ThermoFitReport, ThermoFitOuterIterationReport,
-    ContributionResult, DataPointResult)
-from ..common import (
-    ModelContext, not_finite, assess_residuals,
-    relax, check_model_square, DataRowConverter, replace_qty, extract_qty)
+    ContributionResult, DataPointResult
+)
+
 
 _OUTPUT_TABLE_DEFINITION = {
     "iteration": ("Iter", "{: 4d}"),
@@ -45,10 +48,10 @@ class _ParameterSymbol:
 
 @dataclass
 class _FunctionCollection:
-    f_r: Function  # x, p, t -> r, r_x
-    f_bx: Function  # x, p, t, dx -> b, a
-    f_bt: Function  # x, p, t, dt -> b, a
-    f_q: Function  # x, p, t -> q, q_x, q_t, r_t
+    f_r: cas.Function  # x, p, t -> r, r_x
+    f_bx: cas.Function  # x, p, t, dx -> b, a
+    f_bt: cas.Function  # x, p, t, dt -> b, a
+    f_q: cas.Function  # x, p, t -> q, q_x, q_t, r_t
 
 
 class ThermoFitContributionWrapper:
@@ -88,9 +91,9 @@ class ThermoFitContributionWrapper:
                 num_failed += 1
                 continue
             q_i, q_x, q_t, r_t = self._funcs.f_q(states[r], param, tau)
-            x_t = -config.linear_solver.solve(result.dr_dx, array(r_t))
-            q.append(array(q_i).squeeze(axis=1))
-            dq_dt.append(array(q_t + q_x @ x_t))
+            x_t = -config.linear_solver.solve(result.dr_dx, np.array(r_t))
+            q.append(np.array(q_i).squeeze(axis=1))
+            dq_dt.append(np.array(q_t + q_x @ x_t))
 
         return ContributionResult(q, dq_dt, num_failed)
 
@@ -120,7 +123,7 @@ class ThermoFitContributionWrapper:
         for iteration in range(config.max_iter_inner):
             # evaluate system
             r, dr_dx = self._funcs.f_r(state, param, tau)
-            r = squeeze(array(r))
+            r = np.squeeze(np.array(r))
             dr_dx = csr_array(dr_dx)
 
             if not_finite(r, residual_names):
@@ -137,7 +140,7 @@ class ThermoFitContributionWrapper:
             # calculate update and find relaxation factor
             dx = -config.linear_solver.solve(dr_dx, r)
             b, a = self._funcs.f_bx(state, param, tau, dx)
-            alpha, min_alpha_name = relax(array(b), array(a),
+            alpha, min_alpha_name = relax(np.array(b), np.array(a),
                                           bound_names, config.gamma)
             if alpha < config.wall:
                 msg = f"Relaxation factor is below {config.wall}, " \
@@ -166,7 +169,7 @@ class ThermoFitContributionWrapper:
     ) -> float:
         bound_names = self._model.vector_res_names(NHKeys.BOUNDS)
         b, a = self._funcs.f_bt(state, param, tau, d_tau)
-        return relax(array(b), array(a), bound_names, self._config.gamma)[0]
+        return relax(np.array(b), np.array(a), bound_names, self._config.gamma)[0]
 
 
 class ThermoFitSolver:
@@ -292,8 +295,8 @@ class ThermoFitSolver:
         start_time = time()
         for iteration in range(config.max_iter_outer):
             sub_results = [w.solve(tau) for w in wrappers.values()]
-            jac = vstack([j for s in sub_results for j in s.dq_dt])
-            q = concatenate([q_i for s in sub_results for q_i in s.q])
+            jac = np.vstack([j for s in sub_results for j in s.dq_dt])
+            q = np.concatenate([q_i for s in sub_results for q_i in s.q])
             d_tau, *_ = lstsq(jac, -q, rcond=None)
 
             alpha = min(w.relax(tau, d_tau) for w in wrappers.values())
@@ -340,7 +343,8 @@ class ThermoFitSolver:
         return ThermoFitDefinition.model_validate(definition, context=context)
 
     def _define_thermo_parameter(
-            self, name: str, parameter: ThermoFitParameter
+            self, name: str,
+            parameter: ThermoFitParameter
     ) -> _ParameterSymbol:
         default_value = parameter.default
         if default_value is None:
@@ -359,11 +363,11 @@ def _prepare_functions(
     num_states = args[NHKeys.VECTORS][NHKeys.STATES].shape[0]
 
     # define symbols for function arguments
-    x = SX.sym("x", num_states)
-    d_x = SX.sym("d_x", num_states)
-    t = SX.sym("t", len(tau_def))
-    d_t = SX.sym("d_tau", len(tau_def))
-    p = SX.sym("p", len(cont.data_to_model))
+    x = cas.SX.sym("x", num_states)
+    d_x = cas.SX.sym("d_x", num_states)
+    t = cas.SX.sym("t", len(tau_def))
+    d_t = cas.SX.sym("d_tau", len(tau_def))
+    p = cas.SX.sym("p", len(cont.data_to_model))
 
     # replace state
     args[NHKeys.VECTORS][NHKeys.STATES] = Quantity(x)
@@ -386,28 +390,33 @@ def _prepare_functions(
 
     # extract q
     model_props = res[NHKeys.MODEL_PROPS]
-    q = vertcat(
+    q = cas.vertcat(
         *[extract_qty(model_props, path).to("").m
           for path in cont.penalties]
     )
     # apply weight of entire contribution
     q *= cont.weight
+    assert isinstance(q, cas.SX)
 
     # create Jacobian matrices
-    r_x, r_t = jacobian(r, x), jacobian(r, t)
-    q_x, q_t = jacobian(q, x), jacobian(q, t)
+    r_x, r_t = cas.jacobian(r, x), cas.jacobian(r, t)
+    q_x, q_t = cas.jacobian(q, x), cas.jacobian(q, t)
 
     # create functions
     return _FunctionCollection(
-        f_r=Function("f_r", [x, p, t], [r, r_x]),
-        f_bx=Function("f_bx", [x, p, t, d_x], [b, -b / jtimes(b, x, d_x)]),
-        f_bt=Function("f_bt", [x, p, t, d_t], [b, -b / jtimes(b, t, d_t)]),
-        f_q=Function("f_q", [x, p, t], [q, q_x, q_t, r_t])
+        f_r=cas.Function("f_r", [x, p, t], [r, r_x]),
+        f_bx=cas.Function("f_bx", [x, p, t, d_x], [b, -b / cas.jtimes(b, x, d_x)]),
+        f_bt=cas.Function("f_bt", [x, p, t, d_t], [b, -b / cas.jtimes(b, t, d_t)]),
+        f_q=cas.Function("f_q", [x, p, t], [q, q_x, q_t, r_t])
     )
 
 
 def _extract_default_values(parameters: Map[ThermoFitParameter]) -> NDArray:
-    return array([p.default.magnitude for p in parameters.values()])
+    def mag(p: ThermoFitParameter):
+        assert p.default is not None
+        return p.default.magnitude
+
+    return np.array([mag(v) for v in parameters.values()])
 
 
 def _generate_parameter_struct(
@@ -422,5 +431,6 @@ def _generate_parameter_struct(
             if p not in res:
                 res[p] = {}
             res = res[p]
+        assert parameter.default is not None
         res[path[-1]] = Quantity(tau_i, parameter.default.units)
     return result

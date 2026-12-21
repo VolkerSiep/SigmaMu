@@ -2,7 +2,9 @@ from collections.abc import Mapping
 from abc import ABC
 
 from pint.registry import Quantity as QtyType
-from simu.core.utilities.quantity import Quantity
+
+from ..utilities.quantity import Quantity
+
 
 class BoundProxy(ABC, Mapping[str, QtyType]):
     """A map of quantities, interpreted as variables to stay positive"""

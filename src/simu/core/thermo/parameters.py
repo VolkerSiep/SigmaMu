@@ -2,16 +2,16 @@
 sources."""
 
 # stdlib
-from typing import Iterable, Collection
 from abc import ABC, abstractmethod
+from collections.abc import Iterable, Collection, Mapping
 
 # external
 from pint import DimensionalityError
 
 # internal
-from simu.core.utilities.quantity import Quantity, SymbolQuantity
-from simu.core.utilities.qstructures import parse_quantities_in_struct
-from simu.core.utilities.types import NestedMap, NestedMutMap, MutMap
+from ..utilities.quantity import Quantity, SymbolQuantity
+from ..utilities.qstructures import parse_quantities_in_struct
+from ..utilities.types import NestedMap, NestedMutMap
 
 
 _RT = tuple[Quantity | NestedMap[Quantity],
@@ -67,10 +67,8 @@ class NestedDictThermoSource(AbstractThermoSource):
         result = self.__data
         for key in path:
             result = result[key]
-        try:
-            _ = result.magnitude, result.units  # is it a Quantity?
-        except AttributeError:
-            raise KeyError("Key doesn't point to Quantity") from None
+        if not isinstance(result, Quantity):
+            raise KeyError("Key doesn't point to Quantity")
         return result
 
 
@@ -86,7 +84,7 @@ class ThermoParameterStore:
     """This class connects both to the thermodynamic model instances by
     providing the parameters, and to the model's numerical interface by
     providing the symbols and values of all used parameters, allowing those
-    to be altered dynamically and optimised on.
+    to be altered dynamically and optimized on.
 
     The important aspect here is that a process model can have hundreds of
     thermodynamic model instances, and while they do not need to, most of them
@@ -96,7 +94,7 @@ class ThermoParameterStore:
     fetch parameters are of symbolic nature, using :meth:`get_symbols` and
     :meth:`get_all_symbols`. This happens during the model definition and
     assures that multiple model instances that ask for the same parameter
-    receive the same symbol, such that parameter optimisation tasks can be
+    receive the same symbol, such that parameter optimization tasks can be
     accomplished easily.
 
     In the (numerical) evaluation phase, the store is asked for the actual
@@ -107,13 +105,14 @@ class ThermoParameterStore:
 
     name: str
 
-    def __init__(self, name: str = None):
+    def __init__(self, name: str | None = None):
         self.__provided_parameters: NestedMutMap[Quantity] = {}
-        self.__sources: MutMap[AbstractThermoSource] = {}
+        self.__sources: dict[str, AbstractThermoSource] = {}
         self.name = "default" if name is None else name
 
-    def get_symbols(self, parameter_struct: NestedMap[str]) \
-            -> NestedMap[Quantity]:
+    def get_symbols(
+            self, parameter_struct: NestedMap[str]
+    ) -> NestedMap[Quantity]:
         """Query the nested structure of parameter symbols from the store.
         The ``parameter_struct`` parameter is a nested dictionary with leaf
         entries being the unit of measurement of the thermodynamic parameters
@@ -127,30 +126,28 @@ class ThermoParameterStore:
         ``DimensionalityError`` is raised if such previously defined symbol
         is incompatible with respect to the physical dimension.
         """
-        def prepare(name: str, key: str, query: NestedMap[str],
+        def prepare(name: str, key: str, query: NestedMap[str] | str,
                     stored: NestedMutMap[Quantity]):
             """Helper function to recursively retrieve and define symbols"""
             name = f"{name}.{key}" if name else key
-            try:
-                items = query.items()
-            except AttributeError:
-                if key in stored:
-                    # compare unit for compatibility
-                    try:
-                        stored[key].to(query)  # convert unit, see if it works
-                    except DimensionalityError as err:
-                        err.extra_msg = \
-                            " - Error fetching previously defined thermo " \
-                            f"parameter '{name}'."
-                        raise err from None
-                else:
-                    stored[key] = SymbolQuantity(name, query)
-                return stored[key]
 
-            if key not in stored:
-                stored[key] = {}
-
-            return {k: prepare(name, k, q, stored[key]) for k, q in items}
+            if isinstance(query, Mapping):
+                if key not in stored:
+                    stored[key] = {}
+                return {k: prepare(name, k, q, stored[key])
+                        for k, q in query.items()}
+            if key in stored:
+                # compare unit for compatibility
+                try:
+                    stored[key].to(query)  # convert unit, see if it works
+                except DimensionalityError as err:
+                    err.extra_msg = \
+                        " - Error fetching previously defined thermo " \
+                        f"parameter '{name}'."
+                    raise err from None
+            else:
+                stored[key] = SymbolQuantity(name, query)
+            return stored[key]
 
         return {k: prepare("", k, s, self.__provided_parameters)
                 for k, s in parameter_struct.items()}
@@ -178,8 +175,9 @@ class ThermoParameterStore:
                            "'get_missing_symbols' to find out which")
         return found
 
-    def get_values(self, parameter_struct: NestedMap[str]) \
-            -> NestedMap[Quantity]:
+    def get_values(
+            self, parameter_struct: NestedMap[str]
+    ) -> NestedMap[Quantity]:
         """Query a specific substructure of values from the connected data
         sources."""
         found, missing, sources = self.__get_values(parameter_struct)
@@ -192,12 +190,16 @@ class ThermoParameterStore:
         """This method tries to collect values for all previously prepared
         symbols and returns a nested dictionary of quantities with those not
         found."""
-        return self.__get_values()[1]
+        result = self.__get_values()[1]
+        assert isinstance(result, Mapping)
+        return result
 
     def get_sources(self) -> NestedMap[str]:
         """This method returns the name of the data source in which the
         individual values are found"""
-        return self.__get_values()[2]
+        result = self.__get_values()[2]
+        assert isinstance(result, Mapping)
+        return result
 
     def add_source(self, name: str, source: AbstractThermoSource):
         """Add a given source of thermodynamic parameters to the store.
@@ -211,63 +213,66 @@ class ThermoParameterStore:
         :meth:`add_source`"""
         return self.__sources[name]
 
-    def __get_values(self, parameter_struct: NestedMap[str] = None) -> _RT:
+    def __get_values(
+            self, parameter_struct: NestedMap[str] | None = None
+    ) -> _RT:
         """Return a tuple of
 
           a. values found for previously defined symbols, and
           b. symbols for those entries where values are not found.
           c. names of the sources where the values are found
         """
-        check_dim = lambda a, b: a.to(b)
 
-        def get_value(path: Collection[str],
-                      qty: Quantity) -> tuple[Quantity, str]:
+        def format_unit(unit: str | Quantity) -> str:
+            return unit if isinstance(unit, str) else f"{unit.units: ~}"
+
+        def get_value(
+                path: Collection[str],
+                unit: Quantity | str
+        ) -> tuple[Quantity, str]:
             """Query the sources for value"""
             for source_name, source in reversed(self.__sources.items()):
                 try:
                     result = source[*path]
                 except KeyError:
                     continue
-                try:
-                    check_dim(result, qty)
-                except DimensionalityError as err:
-                    err.extra_msg = \
-                        " - Error fetching thermodynamic property " + \
-                        ".".join(path)
-                    raise err from None
+                if not result.check(unit):
+                    msg = ("UnitError fetching thermodynamic property "
+                           f"{".".join(path)} of unit {format_unit(unit)}")
+                    raise ValueError(msg)
                 else:
                     return result, source_name
             else:
                 raise KeyError("Parameter not found: ", ".".join(path))
 
-        def extract(path: list[str],
-                    struct: Quantity | NestedMutMap[Quantity]) -> _RT:
+        def extract(
+                path: list[str],
+                struct: Quantity | NestedMap[Quantity] | str | NestedMap[str]
+        ) -> _RT:
             """Recursive helper function to extract values"""
+            if isinstance(struct, Mapping):
+                # found a sub structure
+                found: NestedMap[Quantity] = {}
+                missing: NestedMutMap[str] = {}
+                source: NestedMap[str] = {}
+                for key, value in struct.items():
+                    found_i, miss, source_i = extract(path + [key], value)
+                    found[key], source[key] = found_i, source_i
+                    if miss:
+                        missing[key] = miss
+
+                return found, missing, source
+
             try:
-                items = struct.items()
-            except AttributeError:  # found a leaf node
-                try:
-                    value, source = get_value(path, struct)
-                    return value, {}, source
-                except KeyError:
-                    # the space after the unit is important here, for the
-                    # string not to evaluate to false in case of dimensionless
-                    # parameters!
-                    return {}, f"{struct.units:~} ", {}
+                value, source = get_value(path, struct)
+                return value, {}, source
+            except KeyError:
+                # the space after the unit is important here, for the
+                # string not to evaluate to false in case of dimensionless
+                # parameters!
+                return {}, f"{format_unit(struct)} ", {}
 
-            # found a sub structure
-            found: NestedMap[Quantity] = {}
-            missing: NestedMutMap[str] = {}
-            source: NestedMap[str] = {}
-            for key, value in items:
-                found_i, miss, source_i = extract(path + [key], value)
-                found[key], source[key] = found_i, source_i
-                if miss:
-                    missing[key] = miss
-
-            return found, missing, source
 
         if parameter_struct is None:
-            check_dim = lambda a, b: a.to(b.units)
             parameter_struct = self.__provided_parameters
         return extract([], parameter_struct)

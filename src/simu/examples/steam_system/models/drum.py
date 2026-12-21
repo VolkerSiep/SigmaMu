@@ -1,5 +1,5 @@
 """For documentation see tutorial
-*Modelling a small steam generation with a turbine*"""
+*Modeling a small steam generation with a turbine*"""
 
 from simu import AModel
 from models.species_balance import SpeciesBalance

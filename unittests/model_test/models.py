@@ -32,11 +32,11 @@ class ParameterTestModel(Model):
 class PropertyTestModel(Model):
     """A simple model to test properties"""
 
-    def interface(self) -> None:
+    def interface(self) :
         self.parameters.define("length", 10, "m")
         self.properties.declare("area", "m^2")
 
-    def define(self) -> None:
+    def define(self) :
         self.properties["area"] = self.parameters["length"] ** 2
 
 

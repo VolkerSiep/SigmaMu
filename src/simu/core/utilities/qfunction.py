@@ -1,6 +1,6 @@
 from functools import cached_property
 
-from numpy import asarray, squeeze
+import numpy as np
 import casadi as cas
 from pint.facets.plain import PlainUnit
 
@@ -24,8 +24,12 @@ class QFunction:
     in the same units as initially defined.
     """
 
-    def __init__(self, args: NestedMap[Quantity], results: NestedMap[Quantity],
-                 func_name: str = "f", simplify_units: bool = True):
+    def __init__(
+            self, args: NestedMap[Quantity],
+            results: NestedMap[Quantity],
+            func_name: str = "f",
+            simplify_units: bool = True
+    ):
         args_flat = flatten_dictionary(args)
         arg_sym = cas.vertcat(*[v.magnitude for v in args_flat.values()])
         results_flat = flatten_dictionary(results)
@@ -72,10 +76,11 @@ class QFunction:
         return self.evaluate_prepared(self.prepare_arguments(args))
 
     def evaluate_prepared(
-            self, args: FlatQDictionary) -> NestedMutMap[Quantity]:
+            self, args: FlatQDictionary
+    ) -> NestedMutMap[Quantity]:
         result = self.func(args.values)  # calling CasADi function
         result = self.__extract_entities(result)
-        result = {k: squeeze(asarray(v)) for k, v in result.items()}
+        result = {k: np.squeeze(np.asarray(v)) for k, v in result.items()}
         result = {k: Quantity(v, self.res_units[k])
                   for k, v in result.items()}
         return unflatten_dictionary(result)
@@ -102,18 +107,16 @@ class QFunction:
     def result_structure(self) -> NestedMutMap[str]:
         """Return the result structure as a nested dictionary, only including
         the units of measurements as values of end nodes"""
-        simplify = self.__simplify_unit
-        units = {k: f"{simplify(v):~}" for k, v in self.res_units.items()}
+        units = {k: f"{_simplify_unit(v):~}" for k, v in self.res_units.items()}
         return unflatten_dictionary(units)
 
     @cached_property
     def arg_structure(self) -> NestedMutMap[str]:
         """Return the argument structure as a nested dictionary, only including
         the units of measurements as values of end nodes"""
-        simplify = self.__simplify_unit
-        units = {k: f"{simplify(v):~}" for k, v in self.arg_units.items()}
+        units = {k: f"{_simplify_unit(v):~}" for k, v in self.arg_units.items()}
         return unflatten_dictionary(units)
 
-    @staticmethod
-    def __simplify_unit(unit: PlainUnit) -> PlainUnit:
-        return simplify_quantity(Quantity(1, unit)).units
+
+def _simplify_unit(unit: PlainUnit) -> PlainUnit:
+    return simplify_quantity(Quantity(1, unit)).units

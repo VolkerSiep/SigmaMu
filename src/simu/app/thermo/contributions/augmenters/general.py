@@ -1,8 +1,10 @@
 import casadi as cas
 
-from simu import (
-    ThermoContribution, qsum, registered_contribution, Quantity,
-    SpeciesDefinition, qvertcat, exp, R_GAS)
+from simu.core.thermo.contribution import ThermoContribution, registered_contribution
+from simu.core.thermo.species import SpeciesDefinition
+from simu.core.utilities.quantity import Quantity, qsum, qvertcat
+from simu.core.utilities.qstructures import exp
+from simu.core.utilities.constants import R_GAS
 
 
 @registered_contribution

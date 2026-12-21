@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from collections.abc import Mapping, Iterator, Sequence
 
 # internal
-from simu.core.utilities.quantity import Quantity
-from simu.core.utilities.types import Map
-from simu.core.utilities.molecules import FormulaParser
+from ..utilities.quantity import Quantity
+from ..utilities.types import Map
+from ..utilities.molecules import FormulaParser
 
 
 @dataclass
@@ -34,11 +34,14 @@ class SpeciesDefinition:
     syntax is described with examples for the
     :class:`FormulaParser <simu.core.utilities.molecules.FormulaParser>` class.
     """
+
     molecular_weight: Quantity = field(init=False)
     """The molecular weight determined by summing up the atomic weights of 
     the contained atoms; quantum effects and electron masses are neglected."""
+
     charge: Quantity = field(init=False)
     """The electronic charge of the species' molecule"""
+
     elements: Map[int] = field(init=False)
     """A dictionary, mapping the occurring atoms to their amount in the 
     species' molecule"""
@@ -58,10 +61,13 @@ class SpeciesDB(Mapping[str, SpeciesDefinition]):
         For now, this class is quite primitive, but might be extended to handle
         more meta-data, such as CAS registry numbers and species aliases.
     """
-    def __init__(self, formulae: Mapping[str, str]):
+    def __init__(self, formulae: Mapping[str, str | SpeciesDefinition]):
         """Create a species collection based on a mapping of species names
         to their formulae."""
-        self.__species = {n: SpeciesDefinition(f) for n, f in formulae.items()}
+        def assure_definition(f: str | SpeciesDefinition) -> SpeciesDefinition:
+            return SpeciesDefinition(f) if isinstance(f, str) else f
+
+        self.__species = {n: assure_definition(f) for n, f in formulae.items()}
 
     def __getitem__(self, key: str) -> SpeciesDefinition:
         return self.__species[key]
@@ -73,6 +79,6 @@ class SpeciesDB(Mapping[str, SpeciesDefinition]):
         return iter(self.__species)
 
 
-    def get_sub_db(self, keys: Sequence[str]) -> Self:
+    def get_sub_db(self, keys: Sequence[str]) -> SpeciesDB:
         """Get a subset of species definitions as a new SpeciesDB object."""
-        return {n: self[n] for n in keys}
+        return SpeciesDB({n: self[n] for n in keys})

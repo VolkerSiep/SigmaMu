@@ -5,7 +5,6 @@ from simu.core.utilities.quantity import qsum
 from simu.core.utilities.qstructures import log, exp
 
 
-
 @registered_contribution
 class ReducedStateIAPWS(ThermoContribution):
     r"""In the IAPWS EOS, all contributions are expressed in terms of

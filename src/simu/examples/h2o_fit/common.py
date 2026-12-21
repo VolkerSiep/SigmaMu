@@ -1,7 +1,8 @@
 from pathlib import Path
 from collections.abc import Sequence, Callable, Mapping
-from numpy import linspace, exp
 from yaml import safe_load
+import numpy as np
+
 from simu import NumericHandler, Model, InitialState
 
 from .model import MuFitModel
@@ -12,7 +13,7 @@ THERMO_FIT_DEFINITION_FILE = THIS_DIRECTORY / "thermo_fit_definition.yml"
 
 def p_sat(t: float) -> float:
     """Buck equation, https://en.wikipedia.org/wiki/Vapour_pressure_of_water"""
-    return 6.1121e-3 * exp((18.678 - t / 234.5) * (t / (257.14 + t)))
+    return 6.1121e-3 * np.exp((18.678 - t / 234.5) * (t / (257.14 + t)))
 
 def is_liquid(t: float, p: float) -> bool:
     return p_sat(t) <= p
@@ -34,7 +35,7 @@ def load_definition():
     with THERMO_FIT_DEFINITION_FILE.open() as f:
         data = safe_load(f)
 
-    t_range = linspace(0, 150, num=20)
+    t_range = np.linspace(0, 150, num=20)
     p_range = [0.05, 0.1, 1.0, 2.0, 5.0, 10.0, 30.0]
 
     # create datasets section

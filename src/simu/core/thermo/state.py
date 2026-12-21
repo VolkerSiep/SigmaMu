@@ -1,16 +1,15 @@
 """Module defining classes related to thermodynamic state representation"""
 
 # stdlib modules
-from typing import Self, Type, TypeVar
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 
 # internal modules
-from simu.core.utilities.quantity import Quantity
-from simu.core.utilities.types import Map, NestedMap
-from simu.core.utilities.errors import DimensionalityError
+from ..utilities.quantity import Quantity
+from ..utilities.types import Map, NestedMap
+from ..utilities.errors import DimensionalityError
 
 from .species import SpeciesDefinition
 
@@ -49,7 +48,7 @@ class InitialState:
 
     @classmethod
     def from_si(cls, temperature: float, pressure: float,
-                mol_vector: Sequence[float]) -> Self:
+                mol_vector: Sequence[float]) -> InitialState:
         """Construct an initial state based on SI units, i.e. K, Pa and mol."""
         return cls(temperature=Quantity(temperature, "K"),
                    pressure=Quantity(pressure, "Pa"),
@@ -57,7 +56,7 @@ class InitialState:
 
     @classmethod
     def from_cbar(cls, temperature: float, pressure: float,
-                  mol_vector: Sequence[float]) -> Self:
+                  mol_vector: Sequence[float]) -> InitialState:
         """Construct an initial state based on degC, bar and mol as units."""
         return cls(temperature=Quantity(temperature, "degC"),
                    pressure=Quantity(pressure, "bar"),
@@ -142,14 +141,12 @@ class StateDefinition(ABC):
         ...
 
 
-all_states: list[Type[StateDefinition]] = []
+all_states: list[type[StateDefinition]] = []
 """List of all state definitions that are registered via 
 :func:`simu.registered_state`"""
 
-T = TypeVar("T", bound=StateDefinition)
 
-
-def registered_state(cls: Type[T]) -> Type[T]:
+def registered_state[T: StateDefinition](cls: type[T]) -> type[T]:
     """A class decorator to be applied to :class:`simu.StateDefinition`.
     All classes registered this way can be received as the list
     ``simu.all_states``.

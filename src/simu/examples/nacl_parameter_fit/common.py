@@ -1,5 +1,6 @@
 from pathlib import Path
 from yaml import safe_load
+
 from simu import NumericHandler
 from simu.examples.nacl_parameter_fit.model import PSatModel
 

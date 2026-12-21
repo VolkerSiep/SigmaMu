@@ -8,8 +8,7 @@ import casadi as cas
 # internal modules
 from simu.core.thermo.state import InitialState
 from simu.core.thermo.contribution import ThermoContribution, registered_contribution
-from simu.core.utilities.quantity import (
-    base_magnitude, jacobian, qsum, Quantity)
+from simu.core.utilities.quantity import base_magnitude, jacobian, qsum, Quantity
 from simu.core.utilities.constants import R_GAS
 from simu.core.utilities.qstructures import log
 
@@ -32,7 +31,7 @@ class RedlichKwongEOS(ThermoContribution, ABC):
     ceos_c   :math:`C` |m3|     (optional)
     ======== ========= ======== ==========
 
-    Care is to be taken when utilising a temperature-dependent :math:`C`
+    Care is to be taken when utilizing a temperature-dependent :math:`C`
     contribution, as doing so can have significant effects on the calorimetric
     properties. If ``ceos_c`` is not provided, the contribution is assumed
     zero.
@@ -179,7 +178,7 @@ class RedlichKwongEOS(ThermoContribution, ABC):
         the vector quantity of volumes based on these"""
         T, p, n = state.temperature, state.pressure, state.mol_vector
         A, B, C = [properties[f"_ceos_{i}"] for i in "abc"]
-        NRT = qsum(n) * R_GAS * T
+        NRT = np.sum(n) * R_GAS * T
         alpha = float(A * p / (NRT * NRT))  # must be dimensionless
         beta = float(B * p / NRT)  # dito
         zeros = np.roots([1, -1, alpha - beta * (1 + beta), -alpha * beta])
@@ -202,7 +201,7 @@ class RedlichKwongEOSLiquid(RedlichKwongEOS):
     """
 
     def initial_state(self, state, properties):
-        volume = min(self.find_zeros(state, properties))
+        volume = np.min(self.find_zeros(state, properties))
         return ([base_magnitude(state.temperature), base_magnitude(volume)] +
                 list(base_magnitude(state.mol_vector)))
 
@@ -216,7 +215,7 @@ class RedlichKwongEOSGas(RedlichKwongEOS):
 
     def initial_state(self, state, properties):
         zeros = self.find_zeros(state, properties)
-        volume = max(zeros)
+        volume = np.max(zeros)
         return ([base_magnitude(state.temperature), base_magnitude(volume)] +
                 list(base_magnitude(state.mol_vector)))
 

@@ -104,7 +104,7 @@ class ExcessBasePitzer(ThermoContribution):
 
     From the subclasses, the :meth:`define_chi` method is to return for
     convenience partial derivatives with respect to molalities and ionic
-    strength separately. The required combined derivative is then
+    strength separately. The required to be combined derivative is then
 
     .. math::
 
@@ -157,7 +157,7 @@ class PitzerDebyeHueckel(ExcessBasePitzer):
     but this is omitted, as the dominant impact is captured by the
     :math:`T^{-3/2}` dependency, and the model was developed with the intention
     to keep the property values at 25 |degC|. Secondary impact of temperature
-    is to be caught by parametrising the short-range binary and ternary
+    is to be caught by parametrizing the short-range binary and ternary
     interaction.
 
     The dimensionless long-range contribution is then additionally a function

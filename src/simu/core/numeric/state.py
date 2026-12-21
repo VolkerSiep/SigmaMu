@@ -1,7 +1,7 @@
 from typing import Any
 from collections.abc import Mapping
 
-from numpy import hstack
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from simu.core.model.base import ModelProxy
@@ -67,14 +67,17 @@ class StateHandler:
         assert not isinstance(result, str)
         return result
 
-    def set_state(self,
-                  state: NestedMap[str],
-                  allow_missing: bool=False,
-                  allow_extra: bool = False) -> NestedMap[str]:
+    def set_state(
+            self, state: NestedMap[str],
+            allow_missing: bool=False,
+            allow_extra: bool = False
+    ) -> NestedMap[str]:
 
-        def traverse(model: ModelProxy,
-                     state_part: NestedMap[SingleStateDump] | SingleStateDump,
-                     path: str):
+        def traverse(
+                model: ModelProxy,
+                state_part: NestedMap[SingleStateDump] | SingleStateDump,
+                path: str
+        ):
             # process local material objects
             all_names = set()
             for name, material in model.materials.handler.items():
@@ -115,11 +118,15 @@ class StateHandler:
         traverse(self.model, state_valid.thermo, "")
         return unflatten_dictionary(result)
 
-    def retain_state(self, state_struct: NestedMap[float],
-                     parameters: NestedMap[Quantity]):
+    def retain_state(
+            self, state_struct: NestedMap[float],
+            parameters: NestedMap[Quantity]
+    ):
 
-        def fetch_retain_initial_state(model: ModelProxy,
-                                       states: NestedMap[float] | float):
+        def fetch_retain_initial_state(
+                model: ModelProxy,
+                states: NestedMap[float] | float
+        ):
             """retain initial states for a specific model"""
             mat_proxy = model.materials
             for k, m in mat_proxy.handler.items():
@@ -128,7 +135,7 @@ class StateHandler:
                 assert isinstance(states, Mapping)
                 states_k = states[k]
                 assert isinstance(states_k, Mapping)
-                state_part = hstack(list(states_k.values()))
+                state_part = np.hstack(list(states_k.values()))
                 m.retain_initial_state(state_part, parameters)
 
         def traverse(model: ModelProxy, states: NestedMap[float] | float):

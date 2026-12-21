@@ -4,9 +4,9 @@ from typing import Optional
 from collections.abc import Mapping, Iterable, Iterator
 from pint.registry import Quantity as QtyType
 
-from simu.core.utilities.quantity import Quantity, SymbolQuantity
-from simu.core.utilities.types import Map, MutMap
-from simu.core.utilities.errors import DataFlowError
+from ..utilities.quantity import Quantity, SymbolQuantity
+from ..utilities.types import Map, MutMap
+from ..utilities.errors import DataFlowError
 
 
 class ParameterHandler(Mapping[str, QtyType]):
@@ -41,10 +41,11 @@ class ParameterHandler(Mapping[str, QtyType]):
     def __iter__(self) -> Iterator[str]:
         return iter(self.__params)
 
-    def define(self,
-               name: str,
-               value: Optional[float] = None,
-               unit: Optional[str] = "dimless") -> None:
+    def define(
+            self, name: str,
+            value: Optional[float] = None,
+            unit: Optional[str] = "dimless"
+    ) :
         """Define a parameter from within the :meth:`simu.Model.interface`
         method."""
 
@@ -57,10 +58,11 @@ class ParameterHandler(Mapping[str, QtyType]):
             # these have default values and don't need to be provided
             self.__values[name] = Quantity(float(value), unit)
 
-    def static(self,
-               name: str,
-               value: float,
-               unit: Optional[str] = "dimless") -> SymbolQuantity:
+    def static(
+            self, name: str,
+            value: float,
+            unit: Optional[str] = "dimless"
+    ) -> SymbolQuantity:
         """Define a static parameter over all instances of the associated
         model."""
         if name in self.__static_used_names:
@@ -98,7 +100,7 @@ class ParameterHandler(Mapping[str, QtyType]):
         prefix = f"{self.__static_id}/"
         return filter(lambda key: key.startswith(prefix), params.keys())
 
-    def create_proxy(self) -> "ParameterProxy":
+    def create_proxy(self) -> ParameterProxy:
         """Create a proxy object for configuration in hierarchy context"""
         return ParameterProxy(self, self.__params, self.__values)
 
@@ -132,20 +134,20 @@ class ParameterProxy(Mapping[str, QtyType]):
         """Set the name of the model for better error diagnostics"""
         self.__model_name = name
 
-    def provide(self, **kwargs: QtyType) -> None:
+    def provide(self, **kwargs: QtyType):
         """Connect a parameter from parent context to child parameter."""
         for name, quantity in kwargs.items():
             self.__assure_ok(name, quantity)
             self.__params[name] = quantity
             self.__provided.add(name)
 
-    def update(self, name: str, value: float, unit: str) -> None:
+    def update(self, name: str, value: float, unit: str):
         """Provide new default value for child parameter"""
         quantity = Quantity(value, unit)
         self.__assure_ok(name, quantity)
         self.__values[name] = quantity
 
-    def __assure_ok(self, name: str, quantity: QtyType) -> None:
+    def __assure_ok(self, name: str, quantity: QtyType):
         """Check that a new quantity can be processed and is compatible with
         the previously defined slot."""
         model_name = self.__model_name
@@ -160,18 +162,18 @@ class ParameterProxy(Mapping[str, QtyType]):
 
     @property
     def free(self) -> Map[QtyType]:
-        """Symbols representing the symbols of the parameters that have not
+        """Quantities representing the symbols of the parameters that have not
         been provided. These must be used to create an overall function, when
         parameter values are provided from the outside."""
         return dict(self.__free)
 
     @property
-    def values(self) -> Map[QtyType]:
-        """Symbols representing the values of the parameters that have not
+    def free_values(self) -> Map[QtyType]:
+        """Quantities representing the values of the parameters that have not
         been provided. These must be used to call the overall function."""
         return dict(self.__values)
 
-    def finalise(self) -> None:
+    def finalise(self):
         """Make sure there are values for all non-provided parameters with
         no value. Remove values of provided parameters"""
 

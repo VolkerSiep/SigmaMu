@@ -5,8 +5,8 @@ from collections.abc import Generator, Sequence, Callable
 from dataclasses import dataclass
 
 # external
-from casadi import jacobian, jtimes
-from numpy import array, squeeze, zeros_like
+import casadi as cas
+import numpy as np
 from numpy.typing import NDArray
 from scipy.sparse import csr_array
 
@@ -21,9 +21,11 @@ from simu.core.utilities.qfunction import QFunction
 
 from ..common import relax, not_finite, assess_residuals, check_model_square
 from .config import SimulationSolverConfig
-from .report import (SimulationSolverReport, SimulationSolverIterationReport)
+from .report import SimulationSolverReport, SimulationSolverIterationReport
+
 
 type SolverFunction = Callable[[FlatQDictionary], NestedMutMap[Quantity]]
+
 
 class _SolverFunctionWrapper:
     def __init__(self, func: QFunction, keys: Sequence[str]):
@@ -59,8 +61,10 @@ class SimulationSolver:
     residuals evaluate to zero within their tolerance.
     """
 
-    def __init__(self, model: NumericHandler,
-                 config: SimulationSolverConfig | None = None, **options: Any):
+    def __init__(
+            self, model: NumericHandler,
+            config: SimulationSolverConfig | None = None,
+            **options: Any):
         """On construction, the solver object requires an
         :class:`~simu.NumericHandler` object. The solver object can then be
         reused for multiple solver runs, for instance with variable parameter
@@ -82,8 +86,9 @@ class SimulationSolver:
         self._model_parameters = self._prepare_arguments(self._funcs.f_r.func)
         self._x : NDArray | None = None
 
-    def set_options(self, config: SimulationSolverConfig | None = None,
-                    **options: Any):
+    def set_options(
+            self, config: SimulationSolverConfig | None = None,
+            **options: Any):
         """Overwrite configuration for subsequent solver runs
 
        :param config: Options for the solver as defined in
@@ -119,7 +124,7 @@ class SimulationSolver:
             if config.call_back_iter is not None:
                 assert self._x is not None
                 cb_result = config.call_back_iter(
-                    iter_report, array(self._x),
+                    iter_report, np.array(self._x),
                     lambda: self._funcs.f_y(self._model_parameters)
                 )
                 if not cb_result:
@@ -129,12 +134,12 @@ class SimulationSolver:
         # retain state if desired
         if config.retain_solution:
             param = self.model_parameters.to_nested_map()
-            self._model.retain_state(array(self._x),
+            self._model.retain_state(np.array(self._x),
                                      param[NHKeys.THERMO_PARAMS])
 
         return SimulationSolverReport(
             iterations=reports,
-            final_state=array(self._x),
+            final_state=np.array(self._x),
             prop_func=lambda: self._funcs.f_y(self._model_parameters)
         )
 
@@ -173,7 +178,7 @@ class SimulationSolver:
             # evaluate system (matrix and rhs)
             args.set_by_path(x_path, Quantity(x))
             r, dr_dx = funcs.f_r(args)
-            r = squeeze(array(r))
+            r = np.squeeze(np.array(r))
             dr_dx = csr_array(dr_dx)
 
             max_err, max_res_name = assess_residuals(r, residual_names)
@@ -185,8 +190,10 @@ class SimulationSolver:
             args.set_by_path(dx_path, Quantity(dx))
             # find relaxation factor
             b, a = funcs.f_b(args)
-            alpha, min_alpha_name = relax(array(b), array(a),
-                                          bound_names, config.gamma)
+            alpha, min_alpha_name = relax(
+                np.array(b), np.array(a),
+                bound_names, config.gamma
+            )
             if alpha < config.wall:
                 msg = f"Relaxation factor is below {config.wall}, " \
                       "no solution found"
@@ -223,25 +230,6 @@ class SimulationSolver:
         )
 
     def _define_functions(self) -> _FunctionCollection:
-        # TODO:
-        #   Under construction:
-        #   - extend args with DX as an argument vector
-        #   - create QFunction objects that take all arguments, and return
-        #     what the three functions returned before.
-        #   - prepare the arguments using self.model_parameters
-        #     I do not need to remove the state anymore, as the object is not
-        #     exposed the the user anymore.
-        #   When updating the parameters:
-        #   - allow only single model parameter updates at a time.
-        #   - This looks up the unit in the QFunction, converts, and inserts
-        #     the magnitude into the prepared structure.
-        #   During iterations:
-        #   - just patch state in prepared parameters.
-        #   When reporting:
-        #   - return lambda function that calls f_y with final parameters, no
-        #     meaning to require even the state as an argument, hence f_y has
-        #     no parameters
-
         # Define symbolic functions
         args = construct_extended_arguments(self._model)
         res = self._model.sym_res
@@ -249,8 +237,8 @@ class SimulationSolver:
         x = args[NHKeys.VECTORS][NHKeys.STATES]
         dx = args[NHKeys.VECTORS][NHKeys.DELTA_STATES]
         r, b = vectors[NHKeys.RESIDUALS], vectors[NHKeys.BOUNDS]
-        jac = Quantity(jacobian(r.m, x.m))
-        a = Quantity(-b.m / jtimes(b.m, x.m, dx.m))
+        jac = Quantity(cas.jacobian(r.m, x.m))
+        a = Quantity(-b.m / cas.jtimes(b.m, x.m, dx.m))
         f_r = QFunction(args, {"r": r, "dr_dx": jac})
         f_b = QFunction(args, {"b": b, "a": a})
         f_y = QFunction(args, res)
@@ -264,7 +252,7 @@ class SimulationSolver:
     def _prepare_arguments(self, function: QFunction) -> FlatQDictionary:
         # prepare numerical arguments
         args = self._model.arguments
-        dx = zeros_like(args[NHKeys.VECTORS][NHKeys.STATES].m)
+        dx = np.zeros_like(args[NHKeys.VECTORS][NHKeys.STATES].m)
         args[NHKeys.VECTORS][NHKeys.DELTA_STATES] = Quantity(dx)
         return function.prepare_arguments(args)
 
@@ -290,6 +278,7 @@ def assess_max_res(r: NDArray, names: Sequence[str]):
         msg = f"Non-finite values in the following residuals: {nf}"
         raise ValueError(msg)
     return assess_residuals(r, names)
+
 
 def construct_extended_arguments(model: NumericHandler) -> NestedMap[Quantity]:
     """Construct a new model argument structure that is extended by the ``dx``

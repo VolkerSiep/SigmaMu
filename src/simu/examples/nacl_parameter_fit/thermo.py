@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 from yaml import safe_load
+
 from simu import (
     SpeciesDB, StringDictThermoSource, ThermoParameterStore,
     InitialState, MaterialDefinition

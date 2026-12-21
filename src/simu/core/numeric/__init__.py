@@ -28,9 +28,11 @@ class NumericHandler:
     """This class implements the function object describing the top level
     model."""
 
-    def __init__(self, model: ModelProxy, *,
-                 property_filter: PropertyFilter | None = None,
-                 port_properties: bool = False):
+    def __init__(
+            self, model: ModelProxy, *,
+            property_filter: PropertyFilter | None = None,
+            port_properties: bool = False
+    ):
         """Create a numerical wrapper around a given model. This step is to be
         applied to any (top level) model that is to be numerically evaluated
         in any way (for solving, optimization, etc.).
@@ -126,9 +128,11 @@ class NumericHandler:
         self._property_filter = property_filter
         self.__sym_res = self.__collect_results()
 
-    def import_state(self, state: NestedMap[str],
-                     allow_missing: bool=False, allow_extra: bool = False)\
-            -> NestedMap[str]:
+    def import_state(
+            self, state: NestedMap[str],
+            allow_missing: bool=False,
+            allow_extra: bool = False
+    ) -> NestedMap[str]:
         """Imports the state data in terms of :math:`T, p, n` as exported by
         :meth:`export_state`.
 
@@ -148,8 +152,10 @@ class NumericHandler:
         return self.state_handler.set_state(state, allow_missing, allow_extra)
 
 
-    def retain_state(self, state: Sequence[float],
-                     parameters: NestedMap[Quantity]):
+    def retain_state(
+            self, state: Sequence[float],
+            parameters: NestedMap[Quantity]
+    ):
         """Given a numeric ``state`` vector and the current set of
         ``parameters`` as a nested mapping of quantities, store the values for
         temperature, pressure and molar quantities back into the internal
@@ -324,7 +330,9 @@ class NumericHandler:
         All the data is to be collected from the model and all child model
         proxies.
         """
-        def fetch_thermo_properties(proxy: ModelProxy) -> NestedMutMap[Quantity]:
+        def fetch_thermo_properties(
+                proxy: ModelProxy
+        ) -> NestedMutMap[Quantity]:
             """fetch properties of materials in a specific model"""
             ports = self.options["port_properties"]
             return fetch_thermo_props(proxy, ports, self._property_filter)
@@ -359,7 +367,7 @@ class NumericHandler:
         thermo parameter stores, and parameter values from parameter handlers.
         """
         def fetch_parameters(model: ModelProxy) -> MutMap[Quantity]:
-            return dict(model.parameters.values)
+            return dict(model.parameters.free_values)
 
         states = VectorMapper(fetch_data(self.model, fetch_states, "state"))
         model_param = fetch_data(self.model, fetch_parameters, "parameter")
