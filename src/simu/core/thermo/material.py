@@ -1,14 +1,13 @@
 # stdlib
 from typing import Optional
-from collections.abc import (
-    Iterable, Collection, Mapping, Sequence, MutableMapping
-)
+from collections.abc import Iterable, Mapping, Sequence, MutableMapping
 
 # internal
-from simu.core.utilities.quantity import Quantity, SymbolQuantity
-from simu.core.utilities.qfunction import QFunction
-from simu.core.utilities.qstructures import extract_sub_structure, QuantityDict
-from simu.core.utilities.types import Map, NestedMap
+from ..utilities.quantity import Quantity, SymbolQuantity
+from ..utilities.qfunction import QFunction
+from ..utilities.qstructures import extract_sub_structure, QuantityDict
+from ..utilities.types import Map, NestedMap
+
 from .frame import ThermoFrame
 from .factory import ThermoFactory
 from .state import InitialState
@@ -43,8 +42,10 @@ class MaterialSpec:
     required and whether additional species are allowed.
     """
 
-    def __init__(self, species: Optional[Iterable[str]] = None,
-                 flow: bool = True):
+    def __init__(
+            self, species: Optional[Iterable[str]] = None,
+            flow: bool = True
+    ):
         """Create an instance based on the arguments as follows:
 
         :species: If ``None`` (default), allow any species. If containing
@@ -86,7 +87,7 @@ class MaterialSpec:
         a state (``False``)"""
         return self.__flow
 
-    def is_compatible(self, material: "Material") -> bool:
+    def is_compatible(self, material: Material) -> bool:
         """Return true if the given material is compatible with this one.
         That is:
 
@@ -105,15 +106,16 @@ class MaterialSpec:
 class Material(MutableMapping[str, Quantity | QuantityDict]):
     """This class represents a material"""
 
-    definition: "MaterialDefinition"
+    definition: MaterialDefinition
     """The underlying definition"""
 
     initial_state: InitialState
     """The provided initial state"""
 
-    def __init__(self,
-                 definition: "MaterialDefinition",
-                 flow: bool):
+    def __init__(
+            self, definition: MaterialDefinition,
+            flow: bool
+    ):
         """Define a material based on the given definition. The ``flow`` flag
         indicates whether a *flow* or a *state* is to be generated."""
         self.definition = definition
@@ -157,8 +159,10 @@ class Material(MutableMapping[str, Quantity | QuantityDict]):
         res = {n: props["props"][n] for n in "Tpn"}
         self.__ini_func = QFunction(args, res, "ini_func")
 
-    def retain_initial_state(self, state: Sequence[float],
-                             parameters: NestedMap[Quantity]):
+    def retain_initial_state(
+            self, state: Sequence[float],
+            parameters: NestedMap[Quantity]
+    ):
         param_struct = self.definition.frame.parameter_structure
         store_name = self.definition.store.name
         parameters = extract_sub_structure(parameters[store_name], param_struct)
@@ -205,12 +209,12 @@ class Material(MutableMapping[str, Quantity | QuantityDict]):
         return self.__normed_residuals if normed else self.__residuals
 
 
-    def __getitem__(self, key: str) -> Quantity:
+    def __getitem__(self, key: str) -> Quantity | QuantityDict:
         """Return a (symbolic) property that is calculated by the underlying
         thermodynamic model or later supplements via :meth:`__setitem__`."""
         return self.__properties[key]
 
-    def __setitem__(self, key: str, symbol: Quantity):
+    def __setitem__(self, key: str, symbol: Quantity | QuantityDict):
         """Supplement the material with another property. The ``symbol``
         argument must be a symbolic quantity, and it is highly immoral to supply
         a symbol that is a function of more than prior material properties.
@@ -247,8 +251,11 @@ class MaterialDefinition:
     __initial_state: InitialState
     __store: ThermoParameterStore
 
-    def __init__(self, frame: ThermoFrame, initial_state: InitialState,
-                 store: ThermoParameterStore):
+    def __init__(
+            self, frame: ThermoFrame,
+            initial_state: InitialState,
+            store: ThermoParameterStore
+    ):
         self.__frame = frame
         self.initial_state = initial_state
         store.get_symbols(frame.parameter_structure)  # trigger querying params
@@ -307,15 +314,20 @@ class MaterialLab:
     A new material can be defined based on a species set, an initial state,
     and the contribution list.
     """
-    def __init__(self, factory: ThermoFactory, species_db: SpeciesDB,
-                 param_store: ThermoParameterStore):
+    def __init__(
+            self, factory: ThermoFactory,
+            species_db: SpeciesDB,
+            param_store: ThermoParameterStore
+    ):
         self.__factory = factory
         self.__species_db = species_db
         self.__param_store = param_store
 
-    def define_material(self, species: Sequence[str],
-                        initial_state: InitialState,
-                        structure: Mapping) -> MaterialDefinition:
+    def define_material(
+            self, species: Sequence[str],
+            initial_state: InitialState,
+            structure: Mapping
+    ) -> MaterialDefinition:
         """This method creates a material definition."""
         species_map = {s: self.__species_db[s] for s in species}
         frame = self.__factory.create_frame(species_map, structure)

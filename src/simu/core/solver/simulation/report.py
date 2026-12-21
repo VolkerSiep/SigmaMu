@@ -1,7 +1,7 @@
 from collections.abc import Sequence, Callable
 from dataclasses import dataclass, field
 from math import log10
-from simu import Quantity
+from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.types import NestedMutMap
 
 

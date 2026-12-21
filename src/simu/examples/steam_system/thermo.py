@@ -1,5 +1,7 @@
-from simu import (InitialState, MaterialDefinition, ThermoParameterStore,
-                  SpeciesDefinition, ThermoFrame)
+from simu import (
+    InitialState, MaterialDefinition, ThermoParameterStore,
+    SpeciesDefinition, ThermoFrame
+)
 from simu.app import RegThermoFactory, ThermoStructure, predefined_parameters
 
 
@@ -15,8 +17,13 @@ def _create_frames() -> tuple[ThermoFrame, ThermoFrame]:
     return cond, steam
 
 
-def _create_material(frame: ThermoFrame, parameters: ThermoParameterStore,
-                     t: float, p: float, n: float) -> MaterialDefinition:
+def _create_material(
+        frame: ThermoFrame,
+        parameters: ThermoParameterStore,
+        t: float,
+        p: float,
+        n: float
+) -> MaterialDefinition:
     initial_state = InitialState.from_si(t, p, [n])
     return MaterialDefinition(frame, initial_state, parameters)
 

@@ -1,12 +1,14 @@
 from numpy.ma.core import equal
 
-from simu import AModel
+from simu.core.model.amodel import AModel
 from .basic import SpeciesBalance, EnthalpyBalance
 
 
 class Mixer(AModel):
-    def __init__(self, num_out=2, equal_pressure=True,
-                 tol_unit_n="kmol/h", tol_unit_h="MW", tol_unit_p="bar"):
+    def __init__(
+            self, num_out=2, equal_pressure=True,
+            tol_unit_n="kmol/h", tol_unit_h="MW", tol_unit_p="bar"
+    ):
         super().__init__()
         self._num_out = num_out
         self._tol_unit_p = tol_unit_p

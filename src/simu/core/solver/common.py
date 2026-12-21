@@ -1,11 +1,13 @@
-from typing import Sequence
+from typing import Sequence, MutableMapping
 
-from numpy import squeeze, array, atleast_1d, argmin, isfinite, argmax, abs
+import numpy as np
 from numpy.typing import NDArray
 
-from simu import NumericHandler, NHKeys, Quantity
-from simu.core.utilities.types import NestedMap, NestedMutMap
-from simu.core.utilities.errors import NonSquareSystem
+from ..numeric import NumericHandler
+from ..numeric.keys import NHKeys
+from ..utilities.quantity import Quantity
+from ..utilities.types import NestedMap, NestedMutMap
+from ..utilities.errors import NonSquareSystem
 
 
 class ModelContext:
@@ -36,24 +38,27 @@ class ModelContext:
         return result
 
 
-def relax(b: Sequence[float], a: Sequence[float],
-          bound_names: Sequence[str],
-          gamma: float) -> tuple[float, str]:
-    a, b = [squeeze(array(x)) for x in (a, b)]
+def relax(
+        b: Sequence[float],
+        a: Sequence[float],
+        bound_names: Sequence[str],
+        gamma: float
+) -> tuple[float, str]:
+    a, b = [np.squeeze(np.array(x)) for x in (a, b)]
     # are there bounds violated?
-    invalid = [n for n, m_i in zip(bound_names, atleast_1d(b <= 0)) if m_i]
+    invalid = [n for n, m_i in zip(bound_names, np.atleast_1d(b <= 0)) if m_i]
 
     if invalid:
         msg = f"Bound violation of: {', '.join(invalid)}"
         raise ValueError(msg)
 
-    mask = (a > 0)
+    mask = np.array(a > 0)
     a = a[mask]
     alpha, min_alpha_name = 1.0, ""
     if not len(a):
         return alpha, min_alpha_name
 
-    min_a_idx = int(argmin(a))
+    min_a_idx = np.argmin(a)
     if a[min_a_idx] * gamma < 1:
         alpha = a[min_a_idx] * gamma
         bn = [b for b, m in zip(bound_names, mask) if m]
@@ -62,19 +67,21 @@ def relax(b: Sequence[float], a: Sequence[float],
 
 
 def not_finite(vector: NDArray, names: Sequence[str]) -> Sequence[str]:
-    finite = isfinite(vector)
-    if False in isfinite(finite):
+    finite = np.isfinite(vector)
+    if False in np.isfinite(finite):
         return [names[i] for i, f in enumerate(finite) if not f]
     return []
 
 
-def assess_residuals(vector: NDArray,
-                     names: Sequence[str]) -> tuple[float, str]:
+def assess_residuals(
+        vector: NDArray,
+        names: Sequence[str]
+) -> tuple[float, str]:
     if len(vector):
         # assess error
-        max_err_idx = int(argmax(abs(vector)))
+        max_err_idx = int(np.argmax(np.abs(vector)))
         max_name = names[max_err_idx]
-        max_err = float(abs(vector[max_err_idx]))
+        max_err = float(np.abs(vector[max_err_idx]))
         return max_err, max_name
     else:  # trivial model, nothing to solve
         return 0, ""
@@ -109,14 +116,17 @@ def replace_qty(
     """Replace an item"""
     prev = None
     for p in path:
+        assert isinstance(arguments, MutableMapping)
         if not p in arguments:
             return  # Thermo-parameter is not in model, skip
         prev, arguments = arguments, arguments[p]
+    assert prev is not None
     prev[path[-1]] = item
 
 
 def extract_qty(results: NestedMap[Quantity], path: Sequence[str]) -> Quantity:
     for p in path:
         results = results[p]
+    assert isinstance(results, Quantity)
     return results
 

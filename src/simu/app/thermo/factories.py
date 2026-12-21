@@ -54,7 +54,7 @@ class ThermoStructure[T](Mapping[str, T]):
     behave like a mapping with two keys: ``state`` and ``contributions``.
     """
 
-    __predefined: dict = None
+    __predefined: dict | None = None
 
     def __init__(self, state:str, contributions: list):
         self.contributions = contributions
@@ -84,7 +84,7 @@ class ThermoStructure[T](Mapping[str, T]):
                 cls.__predefined = safe_load(file)
 
     def __getitem__(self, item) -> Any:
-        """Imitate dictionary behaviour, so these objects can directly be used
+        """Imitate dictionary behavior, so these objects can directly be used
         in :meth:`~simu.core.thermo.factory.ThermoFactory.create_frame'"""
         if item == "state":
             return self.state

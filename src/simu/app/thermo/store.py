@@ -1,6 +1,7 @@
 from yaml import safe_load
-from simu import ThermoParameterStore, StringDictThermoSource
-from simu.app import DATA_DIR
+
+from simu.core.thermo.parameters import ThermoParameterStore, StringDictThermoSource
+from .. import DATA_DIR
 
 
 def predefined_parameters() -> ThermoParameterStore:

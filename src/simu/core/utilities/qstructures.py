@@ -2,16 +2,18 @@
 
 # stdlibs
 from collections.abc import (
-    Callable, Iterable, Mapping, MutableMapping, Iterator, Sequence)
+    Callable, Iterable, Mapping, MutableMapping, Iterator, Sequence
+)
 from dataclasses import dataclass
 
 # external libs
 import casadi as cas
-from numpy import hstack
+import numpy as np
 
 # internal libs
 from .structures import (
-    flatten_dictionary, path_to_flat_key, unflatten_dictionary)
+    flatten_dictionary, path_to_flat_key, unflatten_dictionary
+)
 from .quantity import Quantity, SymbolQuantity, base_unit, qvertcat, qpow, qsqrt
 from .types import Map, NestedMap, NestedStrDict, NestedMutMap
 from .errors import DimensionalityError
@@ -239,9 +241,13 @@ class QuantityDict(dict[str, Quantity]):
       ...
       pint.errors.DimensionalityError: ...
     """
+    def __init__(self, dictionary: Map[Quantity]):
+        super().__init__(dictionary)
+
+
     @classmethod
     def from_vector_quantity(cls, quantity: Quantity,
-                             keys: list[str]) -> QuantityDict:
+                             keys: Sequence[str]) -> QuantityDict:
         """As the magnitude of a ``Quantity`` can be a container itself,
         this convenience factory method combines such a vector quantity with
         a set of given keys into a ``QuantityDict`` object
@@ -474,7 +480,7 @@ class FlatQDictionary(MutableMapping[str, Quantity]):
           flattened key.
         """
         flat = flatten_dictionary(source)
-        self.values = hstack([v.to(units[k]).m for k, v in flat.items()])
+        self.values = np.hstack([v.to(units[k]).m for k, v in flat.items()])
         start = 0
         self._meta = {
             key: _FlatQMeta(

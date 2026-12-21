@@ -3,14 +3,14 @@ from simu.examples.tin_parameter_fit.thermo import tin_definition
 
 class TinTransition(AModel):
     """Calculate the transition temperature of Tin"""
-    def interface(self) -> None:
+    def interface(self):
         self.pad("n", 1, "mol")
         self.pad("p", 1, "bar")
         self.pad("T_measured", 12.3, "degC")
         self.prd("T_calc", "degC")
         self.prd("dT_norm", "dimensionless")
 
-    def define(self) -> None:
+    def define(self):
         tin = self.mcs("tin", tin_definition)
         n, mu = tin["n"], tin["mu"]
         self.ra("n_a-Sn", n["a-Sn"] - self.pa["n"], "mol")

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """This module defines the class :class:`ThermoContribution`, which defines
-the building blocks of a :class:`ThermoFrame` function object."""
+the building blocks of a :class:`~simu.ThermoFrame` function object."""
 
 # stdlib modules
 from abc import ABC, abstractmethod
@@ -8,10 +8,10 @@ from collections.abc import Sequence, MutableSequence
 from typing import Any, Type, TypeVar
 
 # internal modules
-from simu.core.utilities.quantity import Quantity
-from simu.core.utilities.qstructures import ParameterDictionary, QuantityDict
-from simu.core.utilities.residual import ResidualHandler, ResidualProxy
-from simu.core.utilities.types import Map, MutMap
+from ..utilities.quantity import Quantity
+from ..utilities.qstructures import ParameterDictionary, QuantityDict
+from ..utilities.residual import ResidualHandler, ResidualProxy
+from ..utilities.types import Map, MutMap
 
 from .species import SpeciesDefinition
 from .state import InitialState
@@ -19,7 +19,8 @@ from .state import InitialState
 
 class ThermoContribution(ABC):
     """This abstract class defines the interface of a contribution to a
-    thermodynamic state function, as collected in :class:`ThermoFrame` objects.
+    thermodynamic state function, as collected in :class:`~simu.ThermoFrame`
+    objects.
 
     A contribution is a reusable part of a thermodynamic model that can be
     recombined meaningfully with other contributions. Examples are standard
@@ -31,8 +32,8 @@ class ThermoContribution(ABC):
     implementation of the belonging equations.
 
     The usage of this class is mainly indirect by instantiation via the
-    :class:`ThermoFactory` objects and parametrisation via the provided parameter
-    structures.
+    :class:`~simu.ThermoFactory` objects and parametrization via the provided
+    parameter structures.
 
     A contribution can overwrite the class attribute ``provides``, helping
     the user to identify feasible contributions if a downstream contribution
@@ -46,6 +47,11 @@ class ThermoContribution(ABC):
 
     options: Map[Any]
     """The map of species definition objects"""
+
+    __residuals: ResidualHandler
+    __parameters: ParameterDictionary
+    __bounds: MutMap[QuantityDict | Quantity]
+    __vector_props: MutMap[Sequence[str]]
 
     def __init__(self, species: Map[SpeciesDefinition], options=None):
         self.species_definitions: Map[SpeciesDefinition] = species
@@ -93,10 +99,12 @@ class ThermoContribution(ABC):
 
         """
 
-    def initial_state(self, state: InitialState, properties: Map[Quantity]) \
-            -> MutableSequence[float] | None:
-        """When the :class:`ThermoFrame` object is queried for an initial state
-        representation and deviates from Gibbs coordinates, The uppermost
+    def initial_state(
+            self, state: InitialState,
+            properties: Map[Quantity]
+    ) -> MutableSequence[float] | None:
+        """When the :class:`~simu.ThermoFrame` object is queried for an initial
+        state representation and deviates from Gibbs coordinates, The uppermost
         contribution that implements this method and does not return ``None``
         takes the responsibility of calculating that state.
 
@@ -110,20 +118,27 @@ class ThermoContribution(ABC):
           or list of floats.
         :return: The initial state or ``None``
 
-        .. seealso:: :meth:`ThermoFrame.initial_state`
+        .. seealso:: :meth:`~simu.ThermoFrame.initial_state`
         """
         ...
 
-    def add_residual(self, name: str, residual: Quantity,
-                     tol_unit: str, tol: float = 1e-7):
+    def add_residual(
+            self, name: str,
+            residual: Quantity,
+            tol_unit: str,
+            tol: float = 1e-7
+    ):
         """Define a residual that represents an implicit constraint in the
         thermodynamic model itself. Typical examples are equilibrium
         constraints on apparent species systems and any implicit thermodynamic
         models."""
         self.__residuals.add(name, residual, tol_unit,  tol)
 
-    def add_bound(self, name: str, bound: Quantity,
-                  keys: Sequence[str] = None):
+    def add_bound(
+            self, name: str,
+            bound: Quantity,
+            keys: Sequence[str] | None = None
+    ):
         """Add a domain bound to the contribution. This is a property that
         is required to be truly positive.
 
@@ -182,7 +197,7 @@ class ThermoContribution(ABC):
         return self.__parameters.register_sparse_3d
 
     @property
-    def bounds(self) -> Map[Quantity]:
+    def bounds(self) -> Map[Quantity | QuantityDict]:
         return self.__bounds
 
     @property
@@ -198,7 +213,7 @@ class ThermoContribution(ABC):
     def vectors(self) -> Map[Sequence[str]]:
         return self.__vector_props
 
-    def declare_vector_keys(self, name: str, keys: Sequence[str] = None):
+    def declare_vector_keys(self, name: str, keys: Sequence[str] | None = None):
         """
         Register a property as a vector property with given keys.
         This way it can be handled correctly by the numeric handler.
@@ -213,7 +228,7 @@ class ThermoContribution(ABC):
 
 all_contributions : list[Type[ThermoContribution]] = []
 """List of all contributions that are registered via 
-:func:`simu.register_contribution`"""
+:func:`registered_contribution`"""
 
 
 T = TypeVar("T", bound=ThermoContribution)

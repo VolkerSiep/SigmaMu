@@ -79,9 +79,13 @@ class ResidualBaseIAPWS(ThermoContribution):
         res["S"] += s_res
         res["p"] += p_res
 
-    def _get_phi(self, tau: Quantity, rho: Quantity,
-                 params: Map[Sequence[Quantity]], species: Sequence[str],
-                 number_of_terms: int) -> Map[Quantity]:
+    def _get_phi(
+            self, tau: Quantity,
+            rho: Quantity,
+            params: Map[Sequence[Quantity]],
+            species: Sequence[str],
+            number_of_terms: int
+    ) -> Map[Quantity]:
         """Define phi as a casadi function and evaluate the derivatives
         with respect to tau and rho."""
         tau_independent = SymbolQuantity("tau", "", species)
@@ -115,8 +119,11 @@ class ResidualBaseIAPWS(ThermoContribution):
 
     @staticmethod
     @abstractmethod
-    def define_phi(tau: Quantity, rho: Quantity,
-                   parameters: Map[Sequence[Quantity]]) -> Quantity:
+    def define_phi(
+            tau: Quantity,
+            rho: Quantity,
+            parameters: Map[Sequence[Quantity]]
+    ) -> Quantity:
         r"""Based on the map of parameters, whereas the keys are the names
         defined in :meth:`parameter_names`, define the residual
         :math:`\phi_i^\mathrm{res}(\tau_i, \varrho_i)` vector function, such
@@ -342,7 +349,7 @@ class GasIAPWSIdealMix(ThermoContribution):
 
     .. math:: V^* = \sum_i \frac{n_i\, M_i}{\varrho_i^*\,\rho_{c,i}}
 
-    Instead of initialising with the saturation volume itself, we compensate
+    Instead of initializing with the saturation volume itself, we compensate
     proportionally with any pressure departure. For that, the saturation
     pressure is evaluated according to :cite:p:`Wagner_2002` as
 
@@ -424,7 +431,7 @@ class LiquidIAPWSIdealMix(ThermoContribution):
 
        V^\mathrm{est} = V^* = \sum_i \frac{n_i\, M_i}{\varrho_i^*\,\rho_{c,i}}
 
-    Unlike for initialising the gas phase (:class:`GasIAPWSIdealMix`), we do not
+    Unlike for initializing the gas phase (:class:`GasIAPWSIdealMix`), we do not
     pressure-compensate the saturation volume.
 
     ========================== ================================================

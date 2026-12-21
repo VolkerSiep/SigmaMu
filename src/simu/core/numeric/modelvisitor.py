@@ -11,8 +11,11 @@ type CollectorCallback = Callable[[ModelProxy], NestedMutMap[Quantity]]
 type TraverserCallback = Callable[[ModelProxy], None]
 
 
-def fetch_data(model: ModelProxy, callback: CollectorCallback,
-               type_name: str) -> NestedMutMap[Quantity]:
+def fetch_data(
+        model: ModelProxy,
+        callback: CollectorCallback,
+        type_name: str
+) -> NestedMutMap[Quantity]:
     """Drills recursively into child models to collect all data via the
     ``callback`` function. The result is a nested dictionary, such that name
     clashes between child models and parameters are not permitted and raise a
@@ -89,8 +92,10 @@ def fetch_states(model: ModelProxy) -> NestedMutMap[Quantity]:
     return result
 
 
-def fetch_residuals(model: ModelProxy,
-                    normed: bool = False) -> NestedMutMap[Quantity]:
+def fetch_residuals(
+        model: ModelProxy,
+        normed: bool = False
+) -> NestedMutMap[Quantity]:
     """fetch residuals from a specific model"""
 
     def extract(entity):

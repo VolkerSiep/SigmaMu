@@ -340,8 +340,9 @@ def base_magnitude[T](quantity: QtyType[T]) -> T:
     return quantity.to_base_units().magnitude
 
 
-def extract_units_dictionary(structure: NestedMap[Quantity] | Quantity) \
-        -> NestedMap[str] | str:
+def extract_units_dictionary(
+        structure: NestedMap[Quantity] | Quantity
+) -> NestedMap[str] | str:
     """Based on a nested dictionary of Quantities, create a new nested
     dictionaries with only the (base) units of measurement
 

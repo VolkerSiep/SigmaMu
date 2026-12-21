@@ -1,10 +1,9 @@
 """This module handles functionality concerning model hierarchy."""
-from __future__ import annotations
 from typing import TYPE_CHECKING, Type, Any
 from collections.abc import Mapping, Iterator
 
-from simu.core.utilities.types import Map, MutMap
-from simu.core.utilities.errors import DataFlowError
+from ..utilities.types import Map, MutMap
+from ..utilities.errors import DataFlowError
 
 if TYPE_CHECKING:  # avoid circular dependencies just for typing
     from .base import Model, ModelProxy
@@ -31,7 +30,7 @@ class HierarchyHandler(Mapping[str, "ModelProxy"]):
     def __exit__(self, exc_type, exc_val, exc_tb):
         return
 
-    def declare(self, name: str, model_cls: Type[Model]) -> None:
+    def declare(self, name: str, model_cls: Type[Model]) :
         """Declare a sub-model in the interface, and by that
 
         a) Demand that it will be instantiated, and
@@ -43,7 +42,9 @@ class HierarchyHandler(Mapping[str, "ModelProxy"]):
         self.__declared[name] = model_cls
 
     def add[M: Model](
-        self, name: str, model_cls: type[M], *args: Any, **kwargs: Any
+            self, name: str,
+            model_cls: type[M],
+            *args: Any, **kwargs: Any
     ) -> ModelProxy:
         """Add an instance of the class ``model_cls`` as child to the current
         (parent) context. A :class:`~simu.core.model.base.ModelProxy` object is

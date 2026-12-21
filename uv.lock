@@ -1527,7 +1527,7 @@ wheels = [
 
 [[package]]
 name = "sigmamu"
-version = "1.0b2"
+version = "1.1b1"
 source = { editable = "." }
 dependencies = [
     { name = "casadi" },
@@ -1562,6 +1562,8 @@ dist = [
     { name = "wheel" },
 ]
 doc = [
+    { name = "matplotlib" },
+    { name = "pandas" },
     { name = "sphinx" },
     { name = "sphinx-copybutton" },
     { name = "sphinxcontrib-bibtex" },
@@ -1578,8 +1580,10 @@ requires-dist = [
     { name = "build", marker = "extra == 'dist'" },
     { name = "casadi" },
     { name = "matplotlib", marker = "extra == 'dev'" },
+    { name = "matplotlib", marker = "extra == 'doc'" },
     { name = "numpy" },
     { name = "pandas", marker = "extra == 'dev'" },
+    { name = "pandas", marker = "extra == 'doc'" },
     { name = "pandas-stubs", marker = "extra == 'dev'" },
     { name = "pint" },
     { name = "pydantic" },

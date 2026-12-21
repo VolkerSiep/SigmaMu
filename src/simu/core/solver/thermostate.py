@@ -1,25 +1,29 @@
-from __future__ import annotations
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
-from numpy import array, squeeze
-from casadi import SX, vertcat, jacobian, Function, jtimes, solve, DM
-from simu.core.utilities.structures import flatten_dictionary
+
+import numpy as np
+import casadi as cas
+
+from ..utilities.structures import flatten_dictionary
 
 
 if TYPE_CHECKING:
-    from simu.core.thermo.frame import ThermoFrame
-    from simu.core.thermo.state import InitialState
-    from simu.core.utilities.quantity import Quantity
-    from simu.core.utilities.types import NestedMap
+    from ..thermo.frame import ThermoFrame
+    from ..thermo.state import InitialState
+    from ..utilities.quantity import Quantity
+    from ..utilities.types import NestedMap
 
 GAMMA = 0.9
 MAX_ITER = 30
 REL_TOL = 1e-8
 
 
-def __define_functions(frame: ThermoFrame, parameters: NestedMap[Quantity],
-                      initial_state: InitialState) -> tuple[Function, Function]:
-    x = SX.sym("x", len(frame.species) + 2)
+def __define_functions(
+        frame: ThermoFrame,
+        parameters: NestedMap[Quantity],
+        initial_state: InitialState
+) -> tuple[cas.Function, cas.Function]:
+    x = cas.SX.sym("x", len(frame.species) + 2)
     result = frame(x, parameters)
     props = result["props"]
 
@@ -27,28 +31,29 @@ def __define_functions(frame: ThermoFrame, parameters: NestedMap[Quantity],
     p_res = (props["p"] / initial_state.pressure).to("").m - 1
     n_res = (props["n"] / initial_state.mol_vector).to("").m - 1
 
-    def unpack(name):
+    def unpack(name) -> list[cas.SX]:
         flat = flatten_dictionary(result.get("name", {}))
         return [v.m for v in flat.values()]
 
-    bounds = vertcat(*unpack("bounds"))
-    residuals = vertcat(*[t_res, p_res, n_res])
+    bounds = cas.vertcat(*unpack("bounds"))
+    residuals = cas.vertcat(*[t_res, p_res, n_res])
 
-    dr_dx = jacobian(residuals, x)
+    dr_dx = cas.jacobian(residuals, x)
 
     # function for relaxation factor
-    dx = SX.sym("dx", len(frame.species) + 2)
-    alpha = -bounds / jtimes(bounds, x, dx)
+    dx = cas.SX.sym("dx", len(frame.species) + 2)
+    alpha = -bounds / cas.jtimes(bounds, x, dx)
 
-    return (Function("r", [x], [residuals, dr_dx], ["x"], ["r", "dr_dx"]),
-            Function("a", [x, dx], [alpha], ["x", "dx"], ["alpha"]))
+    return (cas.Function("r", [x], [residuals, dr_dx], ["x"], ["r", "dr_dx"]),
+            cas.Function("a", [x, dx], [alpha], ["x", "dx"], ["alpha"]))
 
 
 def refine_initial_state(
         frame: ThermoFrame,
         parameters: NestedMap[Quantity],
         initial_state: InitialState,
-        estimate: Sequence[float]) -> Sequence[float]:
+        estimate: Sequence[float]
+) -> Sequence[float]:
     r"""
     The strategy for initializing thermodynamic models relies on the demand that
     all models can provide an estimate of their initial state based on
@@ -74,13 +79,14 @@ def refine_initial_state(
     order to allow for arbitrary internal state definitions.
     """
     f_r, f_a = __define_functions(frame, parameters, initial_state)
-    estimate = DM(estimate)
+    estimate = cas.DM(estimate)
     for iteration in range(30):
         r, dr_dx = f_r(estimate)
         if r.T @ r < REL_TOL ** 2:
             break
-        dx = -solve(dr_dx, r)
-        a = squeeze(array(f_a(estimate, dx)))
+        dx = -cas.solve(dr_dx, r)
+        assert isinstance(dx, cas.DM)
+        a = np.squeeze(np.array(f_a(estimate, dx)))
         a = a[0 < a]
         if len(a):
             alpha = min(min(a) * GAMMA, 1.0)

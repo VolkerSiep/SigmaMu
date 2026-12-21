@@ -4,8 +4,9 @@ generic element balances, and to calculate molecular weights."""
 # stdlib
 from re import compile as re_compile
 from yaml import safe_load
-from ast import (AST, expr, parse, BinOp, UnaryOp, Constant, Name, dump,
-                 Add, Mult, UAdd)
+from ast import (
+    AST, expr, parse, BinOp, UnaryOp, Constant, Name, dump, Add, Mult, UAdd
+)
 from operator import add, mul
 from typing import Type, Callable
 
@@ -16,7 +17,7 @@ from .quantity import Quantity
 
 
 class FormulaParser:
-    """This class implements the functionality to analyse chemical sum
+    """This class implements the functionality to analyze chemical sum
     formulae. The atomic composition and molecular weight can be obtained.
     """
     VALID_REG = re_compile(r"^[A-Za-z0-9.·\[{(<>)}\]=≡|\-+]+(:\d+[+-])?$")
@@ -48,7 +49,7 @@ class FormulaParser:
 
     def parse(self, formula: str) -> MCounter:
         """Parse a formula and return a Counter object with the atomic symbols
-        as keys and the number of occurances as values:
+        as keys and the number of occurrences as values:
 
         Plain formulae:
             >>> parser = FormulaParser()
@@ -59,7 +60,7 @@ class FormulaParser:
             >>> parser.parse("FISH")
             MCounter({'F': 1, 'I': 1, 'S': 1, 'H': 1})
 
-        With parantheses:
+        With parentheses:
             >>> parser.parse("(NH4)2HPO4")
             MCounter({'H': 9, 'O': 4, 'N': 2, 'P': 1})
 
@@ -115,7 +116,7 @@ class FormulaParser:
         # now it can just be evaluated.
         scope = self._element_counters
         try:
-            return self._evaluate(f_mod, scope)
+            return _evaluate(f_mod, scope)
         except NameError as err:
             raise ValueError(
                 f"Formula contains invalid element: {err}") from None
@@ -155,20 +156,22 @@ class FormulaParser:
         raw = match.group(0)
         return Quantity(int(f"{raw[-1]}{raw[1:-1]}"), "e / mol")
 
-    @staticmethod
-    def _evaluate(expression: str, variables: Map[MCounter]) -> MCounter:
-        def _eval(node: AST | expr):
-            match node:
-                case BinOp(left=left, op=op, right=right):
-                    ops = FormulaParser.OPERATORS
-                    return ops[type(op)](_eval(left), _eval(right))
-                case UnaryOp(op=UAdd(), operand=child):
-                    return _eval(child)
-                case Constant(value=value):
-                    return value
-                case Name(id=name):
-                    return variables[name]
-            raise ValueError(f"Unsupported node: {dump(node)}")
 
-        tree = parse(expression, mode="eval")
-        return _eval(tree.body)
+def _evaluate(expression: str, variables: Map[MCounter]) -> MCounter:
+    def _eval(node: AST | expr):
+        match node:
+            case BinOp(left=left, op=op, right=right):
+                ops = FormulaParser.OPERATORS
+                return ops[type(op)](_eval(left), _eval(right))
+            case UnaryOp(op=UAdd(), operand=child):
+                return _eval(child)
+            case Constant(value=value):
+                return value
+            case Name(id=name):
+                return variables[name]
+        raise ValueError(f"Unsupported node: {dump(node)}")
+
+    tree = parse(expression, mode="eval")
+    result = _eval(tree.body)
+    assert isinstance(result, MCounter)
+    return result

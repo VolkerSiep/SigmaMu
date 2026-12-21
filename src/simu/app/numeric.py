@@ -1,6 +1,6 @@
 from collections.abc import Collection
 
-from simu import PropertyFilter
+from simu.core.numeric.filter import PropertyFilter
 
 class ExclusionFilter(PropertyFilter):
     """This class is a simple exclusion filter with two purposes:
@@ -20,5 +20,5 @@ class ExclusionFilter(PropertyFilter):
         """
         self._excluded_keys = excluded_keys
 
-    def keep_property(self, name: str, sub_key: str = None) -> bool:
+    def keep_property(self, name: str, sub_key: str | None = None) -> bool:
         return not name in self._excluded_keys

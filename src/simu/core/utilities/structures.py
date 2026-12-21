@@ -5,12 +5,7 @@ levels, while relying to maximal degree on standard python structures.
 # stdlib
 from re import escape, split
 from collections import Counter
-from collections.abc import Mapping, Callable, Sequence, MutableMapping
-from typing import Iterator
-
-# external modules
-from numpy import hstack
-from numpy.typing import NDArray
+from collections.abc import Mapping, Callable, Sequence
 
 # internal modules
 from .types import NestedMap, MutMap, Map, NestedMutMap
@@ -112,8 +107,10 @@ def path_to_flat_key(path: Sequence[str]) -> str:
     return FLATTEN_SEPARATOR.join(path)
 
 
-def nested_map[V, R](structure: NestedMap[V],
-               function: Callable[[V], R]) -> NestedMap[R]:
+def nested_map[V, R](
+        structure: NestedMap[V],
+        function: Callable[[V], R]
+) -> NestedMap[R]:
     """Apply a unary function to each leaf values of the given nested
     dictionary, and return the same structure with the function's values as
     leafs.

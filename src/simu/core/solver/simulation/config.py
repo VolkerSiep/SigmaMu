@@ -4,8 +4,9 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, Field, ConfigDict
 
-from simu import Quantity
+from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.types import NestedMap, LinearSolver
+
 from .report import SimulationSolverIterationReport
 from ..linear import ScaledLinearSparseSolver
 

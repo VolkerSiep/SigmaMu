@@ -1,7 +1,8 @@
 from collections.abc import Container, Iterator
 
 from abc import ABC
-from simu import AModel, QuantityDict, Quantity, MaterialSpec
+from simu.core.model.amodel import AModel
+from simu.core.thermo.material import MaterialSpec
 
 
 class MultiNode(AModel, ABC):
@@ -63,8 +64,12 @@ class SpeciesBalance(MultiNode):
         \sum_{j \in \mathrm{inlets}} \dot n_{i,j} =
         \sum_{j \in \mathrm{outlets}} \dot n_{i,j}
     """
-    def __init__(self, num_in: int = 1, num_out: int = 1,
-                 tol_unit: str = "kmol/h", ignore: Container[str] = None):
+    def __init__(
+            self, num_in: int = 1,
+            num_out: int = 1,
+            tol_unit: str = "kmol/h",
+            ignore: Container[str] | None = None
+    ):
         """
         :param num_in: The number of inlet streams to consider
         :param num_out: The number of outlet streams to consider
@@ -114,8 +119,12 @@ class ElementBalance(MultiNode):
 
 
     """
-    def __init__(self, num_in: int = 1, num_out: int = 1,
-                 tol_unit: str = "kmol/h", ignore: Container[str] = None):
+    def __init__(
+            self, num_in: int = 1,
+            num_out: int = 1,
+            tol_unit: str = "kmol/h",
+            ignore: Container[str] | None = None
+    ):
         """
         :param num_in: The number of inlet streams to consider
         :param num_out: The number of outlet streams to consider
@@ -187,11 +196,11 @@ class PhaseEquilibrium(AModel):
 
     The model does not prescribe the nature of the phases, as long as they are
     independent. As such, the implementation is applicable for any combination
-    of liquid, solid and vapour equilibrium.
+    of liquid, solid and vapor equilibrium.
 
     This model can also be applied to describe equilibrium between two
     immiscible (liquid) phases. To do so, however, the material needs to be
-    initialised properly, to avoid the solver to find the trivial solution
+    initialized properly, to avoid the solver to find the trivial solution
     :math:`x_i^{(1)} = x_i^{(2)}` and as such giving a singular equation
     system.
     """

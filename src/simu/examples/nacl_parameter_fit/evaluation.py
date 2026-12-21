@@ -4,7 +4,7 @@ from yaml import safe_load
 from simu import ThermoFitEvaluator, parse_quantities_in_struct
 from pandas import DataFrame
 
-from simu.examples.plotting import pyplot
+from simu.examples.plotting import plt
 from simu.examples.nacl_parameter_fit.common import load_definition, define_models
 
 
@@ -42,7 +42,7 @@ def main(figure_file: Path | None = None):
         df_fit = evaluate(evaluator, param)
         df = df.merge(df_fit, on=["T", "w_nacl"], suffixes=("", "_fit"))
 
-    fig, ax = pyplot.subplots(figsize=(9, 5), layout="tight")
+    fig, ax = plt.subplots(figsize=(9, 5), layout="tight")
 
     for t, data in df.groupby("T"):
         l, = ax.plot(data["w_nacl"], data["p_meas_red"], ".")
@@ -59,9 +59,9 @@ def main(figure_file: Path | None = None):
     ax.set_ylabel("Pressure ratio [-]")
 
     if figure_file is None:
-        pyplot.show()
+        plt.show()
     else:
-        pyplot.savefig(figure_file)
+        plt.savefig(figure_file)
 
 
 if __name__ == '__main__':

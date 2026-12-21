@@ -4,7 +4,7 @@ from typing import Sequence
 from numpy.typing import NDArray
 from scipy.sparse import csr_array
 
-from simu import Quantity
+from simu.core.utilities.quantity import Quantity
 from simu.core.solver.thermofit.config import DataSet
 from simu.core.utilities.types import NestedMutMap
 

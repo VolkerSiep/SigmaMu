@@ -1,8 +1,11 @@
 from abc import abstractmethod
 
-from casadi import SX, DM
-from simu import (ThermoContribution, registered_contribution, Quantity,
-                  N_A, E_0, EPS_0, K_B, R_GAS, PI, sqrt, log, exp, qvertcat)
+import casadi as cas
+
+from simu.core.thermo.contribution import ThermoContribution, registered_contribution
+from simu.core.utilities.quantity import  Quantity
+from simu.core.utilities.qstructures import sqrt, log, exp, qvertcat
+from simu.core.utilities.constants import N_A, E_0, EPS_0, K_B, R_GAS, PI
 from simu.core.utilities.types import Map, MutMap
 
 _M0 = Quantity(1.0, "mol/kg")
@@ -101,7 +104,7 @@ class ExcessBasePitzer(ThermoContribution):
 
     From the subclasses, the :meth:`define_chi` method is to return for
     convenience partial derivatives with respect to molalities and ionic
-    strength separately. The required combined derivative is then
+    strength separately. The required to be combined derivative is then
 
     .. math::
 
@@ -154,7 +157,7 @@ class PitzerDebyeHueckel(ExcessBasePitzer):
     but this is omitted, as the dominant impact is captured by the
     :math:`T^{-3/2}` dependency, and the model was developed with the intention
     to keep the property values at 25 |degC|. Secondary impact of temperature
-    is to be caught by parametrising the short-range binary and ternary
+    is to be caught by parametrizing the short-range binary and ternary
     interaction.
 
     The dimensionless long-range contribution is then additionally a function
@@ -292,7 +295,7 @@ class PitzerBinaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(SX.zeros(len(self.species)))
+        chi_b = Quantity(cas.SX.zeros(len(self.species)))
 
         for k in (0, 1):
             for m in range(5):
@@ -369,7 +372,7 @@ class PitzerTernaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j, idx_k)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(SX.zeros(len(self.species)))
+        chi_b = Quantity(cas.SX.zeros(len(self.species)))
 
         for m in range(5):
             p_name = f"gamma_{m+1}"

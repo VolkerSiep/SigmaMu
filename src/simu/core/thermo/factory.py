@@ -5,10 +5,12 @@ from collections.abc import Collection, Sequence
 # external
 from pydantic import (
     BaseModel, field_validator, model_validator,
-    ValidationInfo, Field, TypeAdapter)
+    ValidationInfo, Field, TypeAdapter
+)
 
 # internal
-from simu.core.utilities.types import Map
+from ..utilities.types import Map
+
 from .state import StateDefinition
 from .species import SpeciesDefinition
 from .frame import ThermoFrame
@@ -23,7 +25,7 @@ class FrameContributionConfiguration(BaseModel):
     :meth:`~simu.ThermoFactory.register`. or the decorator
     :func:`~simu.registered_contribution`.
     """
-    name: str = Field(default=None)
+    name: str | None = Field(default=None)
     """The name of the contribution, by default equal to the class identifier,
     but to be explicitly defined if one contribution is included multiple times,
     such as a mixing rule applied on several model parts."""
@@ -83,8 +85,9 @@ class FrameConfiguration(BaseModel):
 
     @classmethod
     @field_validator("contributions", mode="before")
-    def validate_contributions(cls, contributions: Sequence[Map|str]) \
-            -> Sequence[FrameContributionConfiguration]:
+    def validate_contributions(
+            cls, contributions: Sequence[Map|str]
+    ) -> Sequence[FrameContributionConfiguration]:
         return FrameContributionList.validate_python(contributions)
 
 
@@ -133,8 +136,10 @@ class ThermoFactory:
         contributions"""
         return set(self.__contributions.keys())
 
-    def create_frame(self, species: Map[SpeciesDefinition],
-                     configuration: Map[Any]) -> ThermoFrame:
+    def create_frame(
+            self, species: Map[SpeciesDefinition],
+            configuration: Map[Any]
+    ) -> ThermoFrame:
         """This factory method creates a :class:`ThermoFrame` object from the
         given ``configuration``, and is the recommended way to create
         :class:`ThermoFrame` objects.

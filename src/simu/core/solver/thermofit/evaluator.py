@@ -1,22 +1,26 @@
 from typing import Any
 
-from simu import (
-    NumericHandler, SimulationSolver, Quantity, PropertyFilter, NHKeys)
+from simu.core.numeric import NumericHandler
+from simu.core.numeric.filter import PropertyFilter
+from simu.core.numeric.keys import NHKeys
+from simu.core.utilities.quantity import Quantity
 from simu.core.utilities.types import MutMap, Map, NestedMap, NestedMutMap
 from simu.core.utilities.errors import NonSquareSystem
 
+from ..simulation.solver import SimulationSolver
 from .config import (
     DataSet, ThermoFitEvaluationConfig, ThermoFitValidationContext,
-    ThermoFitEvaluation, ThermoFitEvaluationDefinition)
+    ThermoFitEvaluation, ThermoFitEvaluationDefinition
+)
 from .report import ThermoEvaluationReport
-from ..common import ModelContext, check_model_square, replace_qty, extract_qty
+from ..common import ModelContext, check_model_square, extract_qty
 
 
 class NoThermoPropFilter(PropertyFilter):
     """This filter removes all stream properties, as only model properties
     are addressable by the evaluation."""
 
-    def keep_property(self, name: str, sub_key: str = None) -> bool:
+    def keep_property(self, name: str, sub_key: str | None = None) -> bool:
         return False
 
 
@@ -182,8 +186,9 @@ class ThermoFitEvaluator:
           :class:`~simu.core.solver.thermofit.config.ThermoFitEvaluationDefinition`
           object.
         """
+        model_contexts = {n: ModelContext(m) for n, m in self._models.items()}
         context = ThermoFitValidationContext(
-            model_contexts={n: ModelContext(m) for n, m in self._models.items()},
+            model_contexts=model_contexts,
             thermo_source=None
         )
         return ThermoFitEvaluationDefinition.model_validate(

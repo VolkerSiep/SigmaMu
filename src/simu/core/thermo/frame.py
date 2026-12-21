@@ -14,15 +14,16 @@ from collections.abc import Sequence, Mapping
 from logging import getLogger
 
 # external modules
-from casadi import SX
+import casadi as cas
 
 # internal modules
-from simu.core.solver.thermostate import refine_initial_state
-from simu.core.utilities.quantity import (
-    Quantity, SymbolQuantity, extract_units_dictionary)
-from simu.core.utilities.qfunction import QFunction
-from simu.core.utilities.qstructures import ParameterDictionary
-from simu.core.utilities.types import NestedMap, Map, MutMap
+from ..solver.thermostate import refine_initial_state
+from ..utilities.quantity import (
+    Quantity, SymbolQuantity, extract_units_dictionary
+)
+from ..utilities.qfunction import QFunction
+from ..utilities.qstructures import ParameterDictionary
+from ..utilities.types import NestedMap, Map, MutMap
 
 from .contribution import ThermoContribution
 from .state import StateDefinition, InitialState
@@ -66,9 +67,11 @@ class ThermoFrame:
     method that handles the house-keeping of contribution classes.
     """
 
-    def __init__(self, species: Map[SpeciesDefinition],
-                 state_definition: StateDefinition,
-                 contributions: ThermoContributionDict):
+    def __init__(
+            self, species: Map[SpeciesDefinition],
+            state_definition: StateDefinition,
+            contributions: ThermoContributionDict
+    ):
         """This constructor establishes a thermo frame function object
         with given species and contributions.
         """
@@ -128,9 +131,11 @@ class ThermoFrame:
         assert isinstance(units, Mapping)
         self.__param_struct: NestedMap[str] = units
 
-    def __call__(self, state: SX | Sequence[float],
-                 parameters: NestedMap[Quantity], flow: bool = False
-                 ) -> NestedMap[Quantity]:
+    def __call__(
+            self, state: cas.SX | Sequence[float],
+            parameters: NestedMap[Quantity],
+            flow: bool = False
+    ) -> NestedMap[Quantity]:
         """Shortcut operator to call to the underlying function object.
 
         Call operator for symbolic evaluation with `CasADi`_ ``SX`` based
@@ -156,8 +161,11 @@ class ThermoFrame:
             "parameters": parameters
         })
 
-    def evaluate(self, state: Sequence[float], parameters: NestedMap[Quantity],
-                 flow: bool = False) -> NestedMap[Quantity]:
+    def evaluate(
+            self, state: Sequence[float],
+            parameters: NestedMap[Quantity],
+            flow: bool = False
+    ) -> NestedMap[Quantity]:
         """The function call can be a stand-alone evaluation of the
         thermodynamic model, given floating point quantities for the state and
         the parameters. Parameters are alike :meth:`__call__`, but must be
@@ -223,13 +231,15 @@ class ThermoFrame:
         """
         return self.__param_struct
 
-    def create_symbol_state(self) -> SX:
+    def create_symbol_state(self) -> cas.SX:
         """Create a symbol state that can be used to call the object functional
         symbolically."""
-        return SX.sym("x", len(self.__species) + 2)
+        return cas.SX.sym("x", len(self.__species) + 2)
 
-    def initial_state(self, state: InitialState,
-                      parameters: NestedMap[Quantity]) -> Sequence[float]:
+    def initial_state(
+            self, state: InitialState,
+            parameters: NestedMap[Quantity]
+    ) -> Sequence[float]:
         """Return the state for given temperature, pressure and molar
         quantities - at given parameter set.
 
@@ -248,12 +258,12 @@ class ThermoFrame:
             return state_flat
 
         # define the state, replacing non-explicitly given values with nan
-        state_flat = [float("NaN") if x is None else float(x) for x in state_flat]
+        new_state = [float("NaN") if x is None else float(x) for x in state_flat]
         # calculate all properties ... accept NaNs, by calling own function
-        properties = self.evaluate(state_flat, parameters)["props"]
+        properties = self.evaluate(new_state, parameters)["props"]
 
         def find_initial_state_from_contributions():
-            """start from top and call contributions to try to initialise,
+            """start from top and call contributions to try to initialize,
             based on results that might contain NaNs
             (if they depend on non-given state parts)."""
             for cont in reversed(list(self.__contributions.values())):

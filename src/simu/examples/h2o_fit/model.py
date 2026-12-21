@@ -1,5 +1,6 @@
 from simu import AModel, R_GAS, exp
 
+
 class MuFitModel(AModel):
     def __init__(self, ref_material, fit_material):
         self.ref_material = ref_material

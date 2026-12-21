@@ -5,15 +5,18 @@ from simu.core.utilities.types import Map
 
 
 class PropertyFilter(ABC):
-    def filter(self, properties: Map[Quantity | QuantityDict]) \
-            -> Map[Quantity | QuantityDict]:
+    def filter(
+            self, properties: Map[Quantity | QuantityDict]
+    ) -> Map[Quantity | QuantityDict]:
         """On filtering, this method receives the thermodynamic properties
         of a material as a mapping with keys as strings, representing the
         property name. The values are either scalar quantities or a
         quantity dictionary in case of non-scalar properties.
         """
-        def filter_subkeys(key: str, sub_props: Quantity | QuantityDict
-                           ) -> Quantity | QuantityDict:
+        def filter_subkeys(
+                key: str,
+                sub_props: Quantity | QuantityDict
+        ) -> Quantity | QuantityDict:
             if isinstance(sub_props, Quantity):
                 return sub_props
             return QuantityDict({

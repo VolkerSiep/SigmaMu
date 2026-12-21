@@ -1,11 +1,9 @@
 """This module contains the base classes to represent (process) models.
 
 """
-from __future__ import annotations
 from abc import ABC, abstractmethod
-from typing import Self
 
-from simu.core.utilities.residual import ResidualHandler, ResidualProxy
+from ..utilities.residual import ResidualHandler, ResidualProxy
 from .parameter import ParameterHandler, ParameterProxy
 from .hierarchy import HierarchyHandler, HierarchyProxy
 from .property import PropertyHandler, PropertyProxy
@@ -42,10 +40,10 @@ class Model(ABC):
     materials: MaterialHandler
     """The handler object that takes care of materials"""
 
-    residuals: ResidualHandler = None
+    residuals: ResidualHandler
     """The handler object that takes care of residuals"""
 
-    bounds: BoundHandler = None
+    bounds: BoundHandler
     """The handler object that takes care of domain boundaries"""
 
     def __init__(self):
@@ -67,14 +65,14 @@ class Model(ABC):
     @classmethod
     def top(cls, name: str = "model") -> ModelProxy:
         """Define this model as top level model, hence instantiate,
-        create proxy, and finalise it.
+        create proxy, and finalize it.
 
         This is the recommended and fastest way to declare a model as being the
         top level model. It will create a proxy object (via :meth:`proxy`) and
-        finalise the configuration of it via
+        finalize the configuration of it via
         :meth:`simu.core.model.base.ModelProxy.finalise`.
 
-        Performing the finalisation in one go after creating the proxy object
+        Performing the finalization in one go after creating the proxy object
         is only possible, if the model is suitable to be top model. That is,
         it must not have material ports or parameters to be connected.
 
@@ -93,17 +91,17 @@ class Model(ABC):
         :class:`~simu.core.model.hierarchy.HierarchyHandler`
         when defining a child model. After the proxy class is generated,
         the parent model can connect materials and provide parameters. When
-        that is done, the proxy object can be finalised.
+        that is done, the proxy object can be finalized.
 
         :param name: The name of the top level model
         :type name: str
         :return: The :class:`~simu.core.model.base.ModelProxy` object, ready
           for configuration from parent context. It then still needs to be
-          finalised.
+          finalized.
         """
         return cls().create_proxy(name)
 
-    def interface(self) -> None:
+    def interface(self) :
         """This virtual method is to define all model parameters, material
         ports, and properties provided by this model. This makes the interface
         of the model in the hierarchical context nearly self-documenting.
@@ -122,7 +120,7 @@ class Model(ABC):
         """
 
     @abstractmethod
-    def define(self) -> None:
+    def define(self) :
         """This abstract method is to define the model implementation,
         including the use of submodules, creation of internal materials, and
         calculation of residuals and model properties. Matching to the example
@@ -233,9 +231,9 @@ class ModelProxy:
             return
         self.finalise()
 
-    def finalise(self) -> Self:
+    def finalise(self) -> ModelProxy:
         """After the parent model has connected parameters and materials,
-        this method is called to define and finalise itself.
+        this method is called to define and finalize itself.
         The final part of this process is to validate correct configuration and
         to clean up data structures.
         """

@@ -2,7 +2,8 @@ from typing import Any, ClassVar, Callable
 from pint.registry import Quantity as QtyType
 from pydantic_core import core_schema
 
-from simu import Quantity
+from .quantity import Quantity
+
 
 class PQuantity:
     NAME: ClassVar[str]

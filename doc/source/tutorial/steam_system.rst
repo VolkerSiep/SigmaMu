@@ -35,7 +35,7 @@ The process includes steam and condensate, for which :class:`~simu.MaterialDefin
 
 .. exampleinclude:: steam_system/thermo.py
    :language: python
-   :lines: 1-15
+   :lines: 1-17
    :linenos:
 
 Here, we make use of some convenience functionality:
@@ -44,19 +44,19 @@ Here, we make use of some convenience functionality:
  - Likewise, ``predefined_parameters`` is a :class:`~simu.ThermoParameterStore` that already includes the parameters that ship with ``SiMu``.
  - A group of :class:`~simu.ThermoContribution` classes may be called *Augmenters*, defining sets of add-on properties. A pre-defined one is :class:`~simu.app.thermo.contributions.augmenters.general.GenericProperties`, calculating among other properties enthalpy and mass flow.
 
-In below code, the function to create the frames is called in line 23.
+In below code, the function to create the frames is called in line 31.
 
 .. exampleinclude:: steam_system/thermo.py
    :language: python
-   :lines: 18-29
-   :lineno-start: 17
+   :lines: 20-37
+   :lineno-start: 20
    :linenos:
 
 The objects are then used as arguments to the ``_create_material`` function that attaches the model parameters and individual initial states to form the :class:`~simu.MaterialDefinition` objects. As we deal with HP steam at 100 bar as well as condensation at subatmospheric pressure, it is advisable to either define individual :class:`~simu.MaterialDefinition` objects or provide better initialisation in other ways.
 
 .. important::
 
-    The objects created from line 25 downwards can live in the global space and be imported as needed when defining the process (parts). Alternatively, we could have stored them in a data structure, but the important aspect is that no copies shall or need to be created for each application.
+    The objects created from line 34 downwards can live in the global space and be imported as needed when defining the process (parts). Alternatively, we could have stored them in a data structure, but the important aspect is that no copies shall or need to be created for each application.
 
     This is not only due to performance reasons, but also to share a common database of thermodynamic parameters, which in other cases is essential to perform consistent fits of thermodynamic parameters.
 
@@ -301,7 +301,7 @@ If we were dealing with a component mixture, additional constraints would be req
 
 Overall process model
 ---------------------
-The overall model of a larger process might well be further divided into process sections. A typical feature is however the occurance of more material (streams). While we assigned the materials to individual local variables in the sub-models, at some point one can with advantage chose a different approach:
+The overall model of a larger process might well be further divided into process sections. A typical feature is however the occurrence of more material (streams). While we assigned the materials to individual local variables in the sub-models, at some point one can with advantage chose a different approach:
 
 .. exampleinclude:: steam_system/process.py
    :language: python
@@ -352,8 +352,8 @@ To print the results a bit nicer, we here coded a function that filters the resu
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
-   :lines: 18-36
-   :lineno-start: 18
+   :lines: 19-37
+   :lineno-start: 19
    :linenos:
 
 Interesting results there are:
@@ -368,7 +368,7 @@ This is where the fun really starts, as it is possible to investigate the effect
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
-   :lines: 12-15
+   :lines: 12-16
    :lineno-start: 12
    :linenos:
 

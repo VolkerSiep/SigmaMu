@@ -2,6 +2,12 @@
 Release notes
 =============
 
+V1.1b1
+======
+Changes
+-------
+(none yet)
+
 V1.0
 ====
 Changes

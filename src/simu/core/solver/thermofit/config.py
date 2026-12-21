@@ -1,4 +1,3 @@
-from __future__ import annotations
 from typing import Self, Protocol, Optional, Any
 from io import Writer
 from collections.abc import Sequence
@@ -151,8 +150,7 @@ class ThermoFitEvaluationConfig(BaseModel):
     This threshold value is defined by ``wall`` (default ``1e-20``).
     """
 
-    linear_solver: LinearSolver = \
-        Field(default_factory=NumpySolver)
+    linear_solver: LinearSolver = Field(default_factory=NumpySolver)
     r"""An option to provide any other linear solver for solving the Newton-type
     updates for the inner solving of the sub models for each data point.
 
@@ -375,8 +373,10 @@ class ThermoFitParameter(BaseModel):
     model_config = ConfigDict(extra='forbid', arbitrary_types_allowed=True)
 
     @field_validator("default", "lower", "upper", mode="before")
-    def convert_values(cls, value: str | None,
-                         info: ValidationInfo) -> QtyType | None:
+    def convert_values(
+            cls, value: str | None,
+            info: ValidationInfo
+    ) -> QtyType | None:
         if value is None:
             return None
         try:
@@ -508,7 +508,7 @@ class ThermoFitDefinition(BaseModel):
     structure can be used for data fit and evaluation."""
 
     @field_validator("evaluations", mode="before")
-    def ignore_evaluation_fields(cls, value: Any) -> None:
+    def ignore_evaluation_fields(cls, value: Any) :
         return None
 
     @model_validator(mode="after")
@@ -544,7 +544,7 @@ class ThermoFitEvaluationDefinition(BaseModel):
     structure can be used for data fit and evaluation."""
 
     @field_validator("contributions", "parameters", mode="before")
-    def ignore_datafit_fields(cls, value: Any) -> None:
+    def ignore_datafit_fields(cls, value: Any) :
         return None
 
 
@@ -570,9 +570,11 @@ class ThermoFitEvaluationDefinition(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
 
-def _validate_entity(entity: ThermoFitEntity,
-                     datasets: Map[DataSet],
-                     context: Map[ThermoFitModelContext]):
+def _validate_entity(
+        entity: ThermoFitEntity,
+        datasets: Map[DataSet],
+        context: Map[ThermoFitModelContext]
+):
     try:
         dataset = datasets[entity.dataset_id]
     except KeyError as e:

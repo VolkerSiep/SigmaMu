@@ -1,12 +1,11 @@
 """This module implements functionality related to property handling"""
 
 from collections.abc import Mapping, Iterator
-from typing import Self
 from pint.registry import Quantity as QtyType
 
-from simu.core.utilities.quantity import Quantity
-from simu.core.utilities.types import Map, MutMap
-from simu.core.utilities.errors import DataFlowError
+from ..utilities.quantity import Quantity
+from ..utilities.types import MutMap
+from ..utilities.errors import DataFlowError
 
 
 class PropertyHandler(Mapping[str, QtyType]):
@@ -48,26 +47,26 @@ class PropertyHandler(Mapping[str, QtyType]):
         operator (``[]``) before."""
         return self.__props[name]
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> PropertyHandler:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         pass
 
-    def declare(self, name: str, unit: str) -> None:
+    def declare(self, name: str, unit: str):
         """This method declares a property to be provided by the model."""
         if name in self.__declared:
             self.__raise(name,  "is already declared")
         self.__declared[name] = Quantity(unit)  # also assure the unit is valid
 
-    def check_complete(self) -> None:
+    def check_complete(self):
         """Check that all declared properties are defined"""
         if missing := {n for n in self.__declared if n not in self.__props}:
             msg = "The following properties are not defined: " + \
                   ", ".join(missing)
             raise DataFlowError(msg)
 
-    def create_proxy(self) -> "PropertyProxy":
+    def create_proxy(self) -> PropertyProxy:
         """Create a proxy object for configuration in hierarchy context"""
         return PropertyProxy(self)
 
@@ -98,7 +97,7 @@ class PropertyProxy(Mapping[str, QtyType]):
         else:
             raise DataFlowError("Property access before model is finalised")
 
-    def finalise(self) -> None:
+    def finalise(self):
         """Signal that the model is done with its declaration, and properties
         are now available for the target context."""
         self.__handler.check_complete()

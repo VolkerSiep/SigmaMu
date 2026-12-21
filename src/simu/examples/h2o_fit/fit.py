@@ -2,6 +2,7 @@ from pathlib import Path
 from yaml import safe_dump
 
 from simu import ThermoFitSolver, quantity_dict_to_strings
+
 from simu.examples.h2o_fit.common import define_models, load_definition
 from simu.examples.h2o_fit.thermo import thermo_store
 

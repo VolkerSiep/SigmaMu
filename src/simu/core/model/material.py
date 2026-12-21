@@ -1,14 +1,14 @@
 """Module containing classes to describe materials (thermodynamic phases) in
-the modelling context."""
+the modeling context."""
 
 # stdlib modules
 from typing import Optional
 from collections.abc import Iterator, Collection, Mapping
 
 # internal modules
-from simu.core.thermo.material import MaterialSpec, Material, MaterialDefinition
-from simu.core.utilities.types import Map, MutMap
-from simu.core.utilities.errors import DataFlowError
+from ..thermo.material import MaterialSpec, Material, MaterialDefinition
+from ..utilities.types import Map, MutMap
+from ..utilities.errors import DataFlowError
 
 
 class MaterialHandler(Mapping[str, Material]):
