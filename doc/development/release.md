@@ -25,7 +25,9 @@
       make clean
       make html
       ```
-      Warnings on generic class reference targets not being found are acceptable for now.
+      Generic class parameters and some `numpy` and `scipy` symbols are excluded in
+      [conf.py](../source/conf.py). Sphinx might treat those correctly in the future. 
+      Try to remove those and see if the warnings of unresolved references still appear.
 
 4. Prepare for `readthedocs`:
    1. Logon to [readthedocs.org](https://app.readthedocs.org/accounts/login/) using `GitHub App` and visit the `SigmaMu` project.

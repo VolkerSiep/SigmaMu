@@ -25,7 +25,7 @@ dependencies = [
     "scipy",
     "casadi",
     "pyyaml",
-    "pydantic"
+    "pydantic",
 ]
 
 [project.urls]
@@ -41,20 +41,21 @@ doc = [
     "sphinxcontrib-bibtex",
     "sphinx-copybutton",
     "pandas",
-    "matplotlib"
+    "matplotlib",
+    "docutils",
 ]
 
 dist = [
     "build",
     "twine",
     "setuptools",
-    "wheel"
+    "wheel",
 ]
 
 test = [
     "pytest",
     "pytest-doctestplus",
-    "pytest-cov"
+    "pytest-cov",
 ]
 
 dev = [
@@ -72,6 +73,7 @@ dev = [
     "pandas",
     "pandas-stubs",
     "scipy-stubs",
+    "doc-utils",
 ]
 
 [tool.setuptools]
@@ -82,7 +84,7 @@ simu = ["py.typed"]
 "*" = [
     "src/simu/**/*.yml",
     "src/simu/core/data/uom_definitions.txt",
-    "src/simu/examples/plotting/simu.mplstyle"
+    "src/simu/examples/plotting/simu.mplstyle",
 ]
 
 [tool.pytest.ini_options]
@@ -94,10 +96,10 @@ log_date_format = "%Y-%m-%d %H:%M:%S"
 testpaths = [
     "doc/source",
     "src/simu",
-    "unittests"
+    "unittests",
 ]
 norecursedirs =  [
-    "src/simu/examples"
+    "src/simu/examples",
 ]
 
 #[tool.coverage.run]

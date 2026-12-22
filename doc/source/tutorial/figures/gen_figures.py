@@ -8,6 +8,7 @@ CURRENT_DIR = Path(__file__).parent
 def run_example_plot(package: str, module_name: str, figure_name: str,
                      dependent: list[str] | None = None):
     module = import_module(f".{module_name}", package=package)
+    assert module.__file__ is not None
     source = Path(module.__file__)
     figure = CURRENT_DIR / figure_name
 

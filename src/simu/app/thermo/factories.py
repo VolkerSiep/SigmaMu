@@ -22,7 +22,7 @@ class RegThermoFactory(ThermoFactory):
         # following imports are needed to trigger registration, even if they
         # are not used locally.
         from .state import HelmholtzState, GibbsState
-        from .contributions import basic, special
+        from .contributions import basic, special, shift
         from .contributions.iapws import standard, residual
         from .contributions.cubic import core, rk
         from .contributions.augmenters import general

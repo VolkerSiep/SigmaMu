@@ -44,16 +44,27 @@ nitpicky = True  # to check that all internal references work
 
 
 intersphinx_mapping = {
-    'python': ('https://docs.python.org/3', None),
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "pint": ("https://pint.readthedocs.io/en/stable/", None),
 }
 
+
 nitpick_ignore = [
-    ("py:class", "simu.core.utilities.types.__V"),
-    ("py:data", "simu.core.utilities.structures._V"),
-    ("py:data", "simu.core.utilities.qstructures._V"),
-    ("py:class", "casadi.SX"),
-    ("py:class", "casadi.casadi.SX"),  # no clue why it tries to find this!?
+    ("py:class", "numpy._typing._array_like.NDArray"),  # inter-sphinx bug
+    ("py:class", "casadi.casadi.SX"),
 ]
+nitpick_ignore.extend([("py:class", n) for n in "VRMT"]) # parameter types
+
+
+# nitpick_ignore = [
+#     ("py:class", "simu.core.utilities.types.__V"),
+#     ("py:data", "simu.core.utilities.structures._V"),
+#     ("py:data", "simu.core.utilities.qstructures._V"),
+#     ("py:class", "casadi.SX"),
+#     ("py:class", "casadi.casadi.SX"),  # no clue why it tries to find this!?
+# ]
 
 # autoclass_content = 'both'
 autodoc_member_order = 'bysource'

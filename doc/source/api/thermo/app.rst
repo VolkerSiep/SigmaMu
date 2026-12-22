@@ -1,6 +1,25 @@
 Implementing classes
 ====================
-This part of the documentation describes implementations of the core thermodynamic base classes, such as :class:`simu.ThermoContribution` and :class:`simu.StateDefinition`.
+This part of the documentation describes implementations of the core thermodynamic base classes, such as :class:`simu.ThermoContribution` and :class:`simu.StateDefinition`. But more likely, you came here for the documentation of built-in thermodynamic model contributions. So let's get to that first:
+
+State definitions
+-----------------
+.. toctree::
+   :maxdepth: 1
+
+   state_definitions
+
+Thermodynamic contributions
+---------------------------
+.. toctree::
+   :maxdepth: 2
+
+   ideal
+   cubic
+   electrolytes
+   iapws
+   special
+   augmenters
 
 
 ThermoFrame Factory
@@ -34,22 +53,3 @@ This is a list of all currently imported :class:`~simu.ThermoContribution` class
 .. rubric:: predefined_parameters (simu.app)
 
 This is a :class:`~simu.ThermoParameterStore` instance with some pre-defined thermodynamic parameters.
-
-State definitions
------------------
-.. toctree::
-   :maxdepth: 1
-
-   statedefinitions
-
-Thermodynamic contributions
----------------------------
-.. toctree::
-   :maxdepth: 2
-
-   ideal
-   cubic
-   electrolytes
-   iapws
-   special
-   augmenters
