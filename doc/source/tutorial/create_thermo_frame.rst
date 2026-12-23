@@ -54,9 +54,9 @@ This last step was merely to show what happens when we derive the Gibbs energy w
 
 Surprise! We are back at the ideal gas law from above. This is simply because we silently integrated the ideal volume over pressure when throwing in the ideal gas contribution.
 
-How to do this in SiMu?
-=======================
-As indicated above, thermodynamic models can easily be chunked into contributions, and these contributions are often additive, in this case exclusively. All above introduced contributions are already defined in ``SigmaMu``. They take care of defining the required parameters and adding the contributions up in order to form a state function like the Gibbs free energy. As a first step, we do some necessary imports for this session and create a :class:`simu.app.RegThermoFactory` object, which has already registered all available states and contributions:
+How to do this in |SigmaMu|?
+============================
+As indicated above, thermodynamic models can easily be chunked into contributions, and these contributions are often additive, in this case exclusively. All above introduced contributions are already defined in |SigmaMu|. They take care of defining the required parameters and adding the contributions up in order to form a state function like the Gibbs free energy. As a first step, we do some necessary imports for this session and create a :class:`simu.app.RegThermoFactory` object, which has already registered all available states and contributions:
 
 .. exampleinclude:: ideal_gas.py
    :language: python
@@ -137,11 +137,11 @@ Getting back to the parameter structure, let us fill in some values and convert 
 
 Here, we use the function :func:`simu.parse_quantities_in_struct` to convert the dictionary values into quantities.
 
-We can call the model at this point, just be aware of an important design feature in ``SigmaMu``:
+We can call the model at this point, just be aware of an important design feature in |SigmaMu|:
 
 .. important::
 
-    Thermodynamic states (for instance :math:`(T, p, \vec n)` or :math:`(T, V, \vec n)` are considered as plain arrays of their values in SI units. As an example, ``[373.15, 1e5, 1.0]`` represents a thermodynamic state for our model, describing a system of 1 mol methane at 1 bar pressure and 100 |degC|. This is because ``SigmaMu`` uses thermodynamic states as independent variables during numerical solving. Only the thermodynamic models themselves are to interpret the array elements.
+    Thermodynamic states (for instance :math:`(T, p, \vec n)` or :math:`(T, V, \vec n)` are considered as plain arrays of their values in SI units. As an example, ``[373.15, 1e5, 1.0]`` represents a thermodynamic state for our model, describing a system of 1 mol methane at 1 bar pressure and 100 :unit:`degC`. This is because |SigmaMu| uses thermodynamic states as independent variables during numerical solving. Only the thermodynamic models themselves are to interpret the array elements.
 
 We show in a moment how to create such states from physical quantities, but for now, the following code computes our ideal gas model:
 

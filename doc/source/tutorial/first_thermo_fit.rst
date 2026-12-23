@@ -4,7 +4,7 @@ The first thermodynamic parameter fit
 
 What are thermodynamic parameters?
 ==================================
-``SigmaMu`` distinguishes thermodynamic parameters from process parameters. A thermodynamic parameter describes the behaviour of a material as a function of only its thermodynamic state. It is independent of the context, such as equipment geometry. In ``SigmaMu`` thermodynamic parameters are defined in :class:`simu.ThermoContribution` instances. Typical
+|SigmaMu| distinguishes thermodynamic parameters from process parameters. A thermodynamic parameter describes the behaviour of a material as a function of only its thermodynamic state. It is independent of the context, such as equipment geometry. In |SigmaMu| thermodynamic parameters are defined in :class:`simu.ThermoContribution` instances. Typical
 examples for thermodynamic parameters are binary interaction parameters, coefficients of empirical transport property expressions, and kinetic constants to determine reaction rates.
 
 In contrast, process model parameters are defined in :class:`simu.Model` implementations and contain equipment-dependent parameters, such as heat exchanger surfaces or efficiencies. Specified temperatures, pressures and flows are still process model parameters, as they are determining the state of the material rather than describing material properties.
@@ -23,15 +23,15 @@ Background
 .. |beta-tin| replace:: :math:`\beta`-tin
 
 One of the likely simplest examples is the transition between grey |alpha-tin| and white |beta-tin|.
-|alpha-tin| is a brittle non-metalic form, stable below 13.2 |degC|, while |beta-tin| is metallic and has a body-centered tetragonal crystal structure :cite:p:`Wikipedia_tinn_2026`. From :cite:`Wagman_1982`, standard state data is available:
+|alpha-tin| is a brittle non-metalic form, stable below 13.2 :unit:`degC`, while |beta-tin| is metallic and has a body-centered tetragonal crystal structure :cite:p:`Wikipedia_tinn_2026`. From :cite:`Wagman_1982`, standard state data is available:
 
-============ ====================== ============= ===============
-Modification :math:`\Delta_f h_i^0` :math:`s_i^0` :math:`c_{p,i}`
-             [kJ/mol]               [J/(mol K)]   [J/(mol K)]
-============ ====================== ============= ===============
-|alpha-tin|  -2.090                 44.14         25.77
-|beta-tin|   0                      51.55         26.99
-============ ====================== ============= ===============
+============ ====================== =================== ===================
+Modification :math:`\Delta_f h_i^0` :math:`s_i^0`       :math:`c_{p,i}`
+             [:unit:`kJ/mol`]       [:unit:`J/(mol*K)`] [:unit:`J/(mol K)`]
+============ ====================== =================== ===================
+|alpha-tin|  -2.090                 44.14               25.77
+|beta-tin|   0                      51.55               26.99
+============ ====================== =================== ===================
 
 Considering pure solid phases and approximately constant heat capacities, this is a complete description of the equilibrium properties, excluding volumetric properties. We can use the :class:`~simu.app.thermo.contributions.basic.H0S0ReferenceState` and the :class:`~simu.app.thermo.contributions.basic.LinearHeatCapacity` contributions for a sufficient description.
 
@@ -101,7 +101,7 @@ Deviation: -0.01216
 
 .. note::
 
-    The result of 8.8 |degC| is very arguably different from the cited 13.2 |degC|. This is due to a fundamental thermodynamic principle: "*You can't always please everybody!*" The tabulated data is likely based on calorimetric measurements independently for both |alpha-tin| and |beta-tin|, and in its compilation not being constrained to reproduce the transition temperature.
+    The result of 8.8 :unit:`degC` is very arguably different from the cited 13.2 :unit:`degC`. This is due to a fundamental thermodynamic principle: "*You can't always please everybody!*" The tabulated data is likely based on calorimetric measurements independently for both |alpha-tin| and |beta-tin|, and in its compilation not being constrained to reproduce the transition temperature.
 
 
 Parameter fit
@@ -112,7 +112,7 @@ A parameter fit is configured via a data structure (``thermo_fit_definition.yml`
    :language: yaml
    :linenos:
 
-There is only one data point in this case, stating that the transition temperature is at 12.3 |degC| (line 7).
+There is only one data point in this case, stating that the transition temperature is at 12.3 :unit:`degC` (line 7).
 To not blow this project up more than it already is, we reuse the previously developed model, which we will soon register under the given name ``transition_model`` in the :class:`~simu.ThermoFitSolver` class (line 12).
 
 .. note::

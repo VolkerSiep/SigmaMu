@@ -19,13 +19,13 @@ May the system be specified by
 
   - constant and specified pressure level of 100 bar upstream of the turbine
   - no pressure drop in condenser
-  - given BFW feed temperature of 250 |degC|
+  - given BFW feed temperature of 250 :unit:`degC`
   - The blowdown ``c4`` is 1% of the feed flow ``c1``
   - The boiler circulation yields 12 % evaporation in stream ``c3/s3``
   - Total duty in boiler and superheater is 10 MW
   - The turbine has an isentropic efficiency of 80 %
   - There is 10 % condensation in the turbine
-  - Given temperature of 50 |degC| at condenser outlet ``c8``
+  - Given temperature of 50 :unit:`degC` at condenser outlet ``c8``
 
 As such, we expect the duty distribution to yield the desired condensation in the turbine, and the boiler duty to determine the BFW flow. The condenser temperature determines the turbine discharge pressure. This is hence a typical process that is still simple (and simplified), but includes a large recycle and multiple implicit specifications.
 
@@ -41,7 +41,7 @@ The process includes steam and condensate, for which :class:`~simu.MaterialDefin
 Here, we make use of some convenience functionality:
 
  - The :class:`~simu.app.ThermoStructure` facilitates handling of thermodynamic model structures, but also offers static methods to create pre-defined ones, such as for the IAPWS equation of state.
- - Likewise, ``predefined_parameters`` is a :class:`~simu.ThermoParameterStore` that already includes the parameters that ship with ``SiMu``.
+ - Likewise, ``predefined_parameters`` is a :class:`~simu.ThermoParameterStore` that already includes the parameters that ship with |SigmaMu|.
  - A group of :class:`~simu.ThermoContribution` classes may be called *Augmenters*, defining sets of add-on properties. A pre-defined one is :class:`~simu.app.thermo.contributions.augmenters.general.GenericProperties`, calculating among other properties enthalpy and mass flow.
 
 In below code, the function to create the frames is called in line 31.
@@ -195,7 +195,7 @@ Here, line 59 creates the trial gas phase. Instead of giving a concrete :class:`
 
 In line 64-66, the outlet steam is brought to equilibrium with our trial phase, and the trial phase size is set. This will provide in total 4 equations, one more than the degrees of freedom introduced with the trial phase. The result is the link between temperature and pressure by the boiling point.
 
-The remaining part contains nothing new. The temperature is set to the specified value, and pressure drop is defined as zero. This means however that the upstream unit (the turbine) cannot also specify its discharge pressure, as it is now fixed to the boiling point at 50 |degC|.
+The remaining part contains nothing new. The temperature is set to the specified value, and pressure drop is defined as zero. This means however that the upstream unit (the turbine) cannot also specify its discharge pressure, as it is now fixed to the boiling point at 50 :unit:`degC`.
 
 Steam Turbine
 -------------
@@ -364,7 +364,7 @@ Interesting results there are:
 
 And more ...
 ------------
-This is where the fun really starts, as it is possible to investigate the effect of variations. Mostly this is left as an exercise, but just as an example, we can check the impact of improving our cooling towers and being able to cool the condensate to 35 |degC|:
+This is where the fun really starts, as it is possible to investigate the effect of variations. Mostly this is left as an exercise, but just as an example, we can check the impact of improving our cooling towers and being able to cool the condensate to 35 :unit:`degC`:
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
@@ -378,7 +378,7 @@ Now:
  - The boiler duty must however be reduced to 7 MW, giving 3 MW to the superheater, limited by the amount of condensation.
  - The demand on BFW is reduced to 15.5 t/h.
 
-The required temperature of superheated steam was 490 |degC| before, but with better cooling downstream, 521 |degC| are now required.
+The required temperature of superheated steam was 490 :unit:`degC` before, but with better cooling downstream, 521 :unit:`degC` are now required.
 
 .. note::
 

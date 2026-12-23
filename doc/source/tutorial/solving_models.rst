@@ -14,7 +14,7 @@ For ordinary process simulation, we need our models to be square, that is, balan
 
 Here, we specify :math:`T`, :math:`p`, and :math:`V`, which is valid, because the volume spec determines the molar flow at given temperature and pressure. As a counter-example, specifying density instead of volume would fail. The density of the material is already fixed by specifying temperature and pressure, but the system size would then still be undetermined.
 
-A trivial check: **Each material must be part of at least one process constraint in extensive variables, and there must be at least as many constraints in extensive variables as materials.** This condition is not specific to ``SigmaMu``, but a general condition for a system not to be singular.
+A trivial check: **Each material must be part of at least one process constraint in extensive variables, and there must be at least as many constraints in extensive variables as materials.** This condition is not specific to |SigmaMu|, but a general condition for a system not to be singular.
 
 Running the solver
 ==================

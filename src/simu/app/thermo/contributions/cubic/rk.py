@@ -23,13 +23,13 @@ class RedlichKwongEOS(ThermoContribution, ABC):
 
     The following properties need to be provided by upstream contributions:
 
-    ======== ========= ======== ==========
+    ======== ========= =============== ==========
     Property Symbol    UOM
-    ======== ========= ======== ==========
-    ceos_a   :math:`A` J * |m3|
-    ceos_b   :math:`B` |m3|
-    ceos_c   :math:`C` |m3|     (optional)
-    ======== ========= ======== ==========
+    ======== ========= =============== ==========
+    ceos_a   :math:`A` J * :unit:`m^3`
+    ceos_b   :math:`B` :unit:`m^3`
+    ceos_c   :math:`C` :unit:`m^3`     (optional)
+    ======== ========= =============== ==========
 
     Care is to be taken when utilizing a temperature-dependent :math:`C`
     contribution, as doing so can have significant effects on the calorimetric

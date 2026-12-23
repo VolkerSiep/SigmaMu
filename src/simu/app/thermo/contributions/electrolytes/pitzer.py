@@ -156,9 +156,9 @@ class PitzerDebyeHueckel(ExcessBasePitzer):
     One could consider the solvent properties as being temperature-dependent,
     but this is omitted, as the dominant impact is captured by the
     :math:`T^{-3/2}` dependency, and the model was developed with the intention
-    to keep the property values at 25 |degC|. Secondary impact of temperature
-    is to be caught by parametrizing the short-range binary and ternary
-    interaction.
+    to keep the property values at 25 :unit:`degC`. Secondary impact of
+    temperature is to be caught by parametrizing the short-range binary and
+    ternary interaction.
 
     The dimensionless long-range contribution is then additionally a function
     of ionic strength :math:`I`.

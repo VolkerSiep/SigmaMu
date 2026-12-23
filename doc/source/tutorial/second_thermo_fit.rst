@@ -31,7 +31,7 @@ The final parameter set is the following (stored in ``examples/h2o_fit/parameter
    :language: yaml
    :linenos:
 
-Admittingly, the polar parameter for in line 45 (:math:`\eta = -10.2726...`) is somewhat high, and the predictions are probably completely off at elevated temperatures far above 150 |degC|. However, the purpose of this model is to serve as a basis for electrolyte systems with a common temperature range between 0 and 150 |degC|.
+Admittingly, the polar parameter for in line 45 (:math:`\eta = -10.2726...`) is somewhat high, and the predictions are probably completely off at elevated temperatures far above 150 :unit:`degC`. However, the purpose of this model is to serve as a basis for electrolyte systems with a common temperature range between 0 and 150 :unit:`degC`.
 
 Thermodynamic model
 ===================

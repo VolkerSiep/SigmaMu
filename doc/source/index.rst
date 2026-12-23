@@ -1,6 +1,6 @@
 
-SiMu Documentation
-==================
+|SigmaMu| Documentation
+=======================
 
 .. toctree::
    :maxdepth: 2

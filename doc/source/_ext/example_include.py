@@ -1,17 +1,8 @@
 from pathlib import Path
-from docutils import nodes
-from docutils.parsers.rst import Directive
 from sphinx.directives.code import LiteralInclude
 
 # Path for example files to be included in documentation
-EXAMPLE_PATH = Path(__file__).parents[2] / "src" / "simu" / "examples"
-
-class CommentDirective(Directive):
-    has_content = True
-
-    def run(self):
-        # Just ignore the content
-        return [nodes.comment()]
+EXAMPLE_PATH = Path(__file__).parents[3] / "src" / "simu" / "examples"
 
 
 class ExampleInclude(LiteralInclude):
@@ -39,28 +30,10 @@ class ExampleInclude(LiteralInclude):
         return str(rel_path), str(abs_path)
 
 
-def inspect_missing_reference(app, env, node, contnode):
-    target = node.get("reftarget")
-    print(f"\n--- UNRESOLVED '{target}' ---")
-    print("Document:", env.docname)
-    print("Source:", node.source)
-    print("Line:", node.line)
-    print("Attributes:", node.attributes)
-
-    parent = node.parent
-    while parent is not None:
-        print(
-            type(parent).__name__,
-            repr(parent.astext()[:200]),
-        )
-        parent = parent.parent
-
-    return None
-
 def setup(app):
-    app.add_directive('comment', CommentDirective)
     app.add_directive("exampleinclude", ExampleInclude)
 
-    # activate line below to find location of missing references
-    # app.connect("missing-reference", inspect_missing_reference)
-    return {'version': '0.1'}   # returns arbitrary data to signal load success
+    return {
+        'version': '0.1',
+        "parallel_read_safe": True,
+    }
