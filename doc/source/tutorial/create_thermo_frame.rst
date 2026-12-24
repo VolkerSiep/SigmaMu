@@ -92,38 +92,53 @@ However, now we have our frame object and can ask it for the required thermodyna
 
 .. testsetup::
 
-    >>> from pprint import pprint
-    >>> from simu.examples.ideal_gas import frame, parameters
+   >>> from sys import stdout
+   >>> from simu import print_nested_mapping as pnm
+   >>> def print_nested_mapping(structure, fmt=""):
+   ...     pnm(structure, fmt, output=stdout)
+   >>> from simu.examples.ideal_gas import frame, parameters
 
->>> pprint(frame.parameter_structure, width=90)
-{'H0S0ReferenceState': {'T_ref': 'K',
-                        'dh_form': {'Methane': 'J / mol'},
-                        'p_ref': 'Pa',
-                        's_0': {'Methane': 'J / K / mol'}},
- 'LinearHeatCapacity': {'cp_a': {'Methane': 'J / K / mol'},
-                        'cp_b': {'Methane': 'J / K ** 2 / mol'}}}
+>>> print_nested_mapping(frame.parameter_structure)
+├── H0S0ReferenceState
+│   ├── s_0
+│   │   └── Methane: J / K / mol
+│   ├── dh_form
+│   │   └── Methane: J / mol
+│   ├── T_ref: K
+│   └── p_ref: Pa
+└── LinearHeatCapacity
+    ├── cp_a
+    │   └── Methane: J / K / mol
+    └── cp_b
+        └── Methane: J / K ** 2 / mol
 
 We receive the structure above, indicating the required physical dimension as a place-holder for each parameter to be provided. It is to be noted that the actual parameters can be given in different units, as long as they are compatible -- we come back to this.
 
 ..  note::
 
-    To start with, the listed units will be based on the SI units (more precise: internal `Pint`_  units), but we apply an algorithm that introduces derived SI units, such as ``Pa``, ``J`` and ``W`` if this yields simpler expressions.
+    To start with, the listed units will be based on the SI units (more precise: internal `Pint`_  units), but we apply an algorithm that introduces derived SI units, such as :unit:`Pa`, :unit:`J` and :unit:`W` if this yields simpler expressions.
 
 Likewise, the frame can be queried for the properties that will be calculated:
 
->>> pprint(frame.property_structure)
-{'bounds': {'GibbsIdealGas': {'p': 'Pa'},
-            'IdealMix': {'n': {'Methane': 'mol'}},
-            'LinearHeatCapacity': {'T': 'K'}},
- 'props': {'S': 'J / K',
-           'T': 'K',
-           'T_ref': 'K',
-           'V': 'm ** 3',
-           '_state': '',
-           'mu': 'J / mol',
-           'n': 'mol',
-           'p': 'Pa',
-           'p_ref': 'Pa'}}
+>>> print_nested_mapping(frame.property_structure)
+├── bounds
+│   ├── GibbsIdealGas
+│   │   └── p: Pa
+│   ├── IdealMix
+│   │   └── n
+│   │       └── Methane: mol
+│   └── LinearHeatCapacity
+│       └── T: K
+└── props
+    ├── S: J / K
+    ├── T: K
+    ├── T_ref: K
+    ├── V: m ** 3
+    ├── _state:
+    ├── mu: J / mol
+    ├── n: mol
+    ├── p: Pa
+    └── p_ref: Pa
 
 Here, the bounds are variables that the thermodynamic model requires to be positive.
 
@@ -141,22 +156,21 @@ We can call the model at this point, just be aware of an important design featur
 
 .. important::
 
-    Thermodynamic states (for instance :math:`(T, p, \vec n)` or :math:`(T, V, \vec n)` are considered as plain arrays of their values in SI units. As an example, ``[373.15, 1e5, 1.0]`` represents a thermodynamic state for our model, describing a system of 1 mol methane at 1 bar pressure and 100 :unit:`degC`. This is because |SigmaMu| uses thermodynamic states as independent variables during numerical solving. Only the thermodynamic models themselves are to interpret the array elements.
+    Thermodynamic states (for instance :math:`(T, p, \vec n)` or :math:`(T, V, \vec n)` are considered as plain arrays of their values in SI units. As an example, ``[373.15, 1e5, 1.0]`` represents a thermodynamic state for our model, describing a system of 1 :unit:`mol` methane at 1 :unit:`bar` pressure and 100 :unit:`degC`. This is because |SigmaMu| uses thermodynamic states as independent variables during numerical solving. Only the thermodynamic models themselves are to interpret the array elements.
 
 We show in a moment how to create such states from physical quantities, but for now, the following code computes our ideal gas model:
 
 >>> result = frame.evaluate([400, 1e5, 1.0], parameters)["props"]
->>> for key, value in result.items():
-...     print(f"{key}: {value:.5g~}")
-S: 199.86 J / K
-T: 400 K
-T_ref: 298.15 K
-V: 0.033258 m ** 3
-_state: [400 1e+05 1]
-mu: -1.5092e+05 J / mol
-n: 1 mol
-p: 1e+05 Pa
-p_ref: 1e+05 Pa
+>>> print_nested_mapping(result, fmt="~P")
+├── S: 199.8598082089565 J/K
+├── T: 400.0 K
+├── T_ref: 298.15 K
+├── V: 0.03325785047261296 m³
+├── _state: [400.0 100000.0 1.0]
+├── mu: -150919.5612210826 J/mol
+├── n: 1.0 mol
+├── p: 100000.0 Pa
+└── p_ref: 100000.0 Pa
 
 As this is a pure species ideal gas, not much exciting is going on, but we have a chemical potential, entropy and volume. *Wait, where is enthalpy, heat capacity, density, compressibility, and all this interesting stuff?* -- We will come back to that. First let's look at a better way to define the initial state:
 
@@ -183,7 +197,7 @@ Parts of the above might seem cumbersome for this *application*, but we are off 
 .. important::
     The entire setup of thermodynamic models including material definitions is common for all projects dealing with the same type of process. This can be developed and maintained even in a separate repository, available and encapsulated within the authoring organization. This approach assures
 
-     - protection of intellectual property by limited access rights
-     - separation of thermodynamic modelling from process modelling, likely involving different teams and experts.
+     - protection of intellectual property by limited access rights;
+     - separation of thermodynamic modelling from process modelling, likely involving different teams and experts;
      - an efficient way to provide updates to derived work, as the thermodynamic models might be improved over time.
 

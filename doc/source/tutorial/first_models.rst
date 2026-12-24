@@ -67,16 +67,26 @@ So far, we did not provide the parameter values, but the material definition has
 
 .. testsetup::
 
+   >>> from sys import stdout
+   >>> from simu import print_nested_mapping as pnm
+   >>> def print_nested_mapping(structure, fmt=""):
+   ...     pnm(structure, fmt, output=stdout)
    >>> from simu.examples.ideal_gas_material import missing_symbols, store
-   >>> from pprint import pprint
 
->>> pprint(missing_symbols)
-{'H0S0ReferenceState': {'T_ref': 'K ',
-                        'dh_form': {'Methane': 'J / mol '},
-                        'p_ref': 'Pa ',
-                        's_0': {'Methane': 'J / K / mol '}},
- 'LinearHeatCapacity': {'cp_a': {'Methane': 'J / K / mol '},
-                        'cp_b': {'Methane': 'J / K ** 2 / mol '}}}
+
+>>> print_nested_mapping(missing_symbols)
+├── H0S0ReferenceState
+│   ├── s_0
+│   │   └── Methane: J / K / mol
+│   ├── dh_form
+│   │   └── Methane: J / mol
+│   ├── T_ref: K
+│   └── p_ref: Pa
+└── LinearHeatCapacity
+    ├── cp_a
+    │   └── Methane: J / K / mol
+    └── cp_b
+        └── Methane: J / K ** 2 / mol
 
 Finally, we provide the already read parameters to the store:
 
@@ -88,7 +98,7 @@ Finally, we provide the already read parameters to the store:
 
 This time, there are no more missing symbols, and the print statement prints an empty dictionary:
 
->>> pprint(store.get_missing_symbols())
+>>> print(store.get_missing_symbols())
 {}
 
 In real applications, storing the meta-data and parameters in ``yml`` files is not the most stupid idea, but you might connect to any other file format or database of your choice, as long as the source can provide the nested dictionary of properties as requested by the store.
@@ -129,36 +139,52 @@ Either way, here we are with a complete process model. By creating a :class:`sim
 >>> from simu import NumericHandler
 >>> numeric = NumericHandler(Source.top())
 >>> args = numeric.arguments
->>> pprint(args)
-{'model_params': {'T': Quantity(25.0, "degree_Celsius"),
-                  'V': Quantity(10.0, "meter ** 3 / hour"),
-                  'p': Quantity(1.0, "bar")},
- 'thermo_params': {'default': {'H0S0ReferenceState': {'T_ref': Quantity(25, "degree_Celsius"),
-                                                      'dh_form': {'Methane': Quantity(-74.87, "kilojoule / mole")},
-                                                      'p_ref': Quantity(1, "bar"),
-                                                      's_0': {'Methane': Quantity(188.66, "joule / kelvin / mole")}},
-                               'LinearHeatCapacity': {'cp_a': {'Methane': Quantity(35.69, "joule / kelvin / mole")},
-                                                      'cp_b': {'Methane': Quantity(50.0, "millijoule / kelvin ** 2 / mole")}}}},
- 'vectors': {'states': Quantity(array([4.e+02, 2.e+05, 1.e+00]), "dimensionless")}}
+>>> print_nested_mapping(args, fmt="~P")
+├── vectors
+│   └── states: [400.0 200000.0 1.0]
+├── model_params
+│   ├── T: 25.0 °C
+│   ├── p: 1.0 bar
+│   └── V: 10.0 m³/h
+└── thermo_params
+    └── default
+        ├── H0S0ReferenceState
+        │   ├── s_0
+        │   │   └── Methane: 188.66 J/K/mol
+        │   ├── dh_form
+        │   │   └── Methane: -74.87 kJ/mol
+        │   ├── T_ref: 25 °C
+        │   └── p_ref: 1 bar
+        └── LinearHeatCapacity
+            ├── cp_a
+            │   └── Methane: 35.69 J/K/mol
+            └── cp_b
+                └── Methane: 50.0 mJ/K²/mol
 
 Firstly, we can recognize the model parameters, the thermodynamic parameters, and the thermodynamic state of our material. The latter is stored in a dimensionless vector for the purpose of numerical solving. Later-on, we show how this vector, and/or individual parameters can be substituted by `CasADi`_ symbols and thus become free variables in a calculation.
 
 Further, we can query the result by calling the function with this argument:
 
->>> pprint(numeric.function.evaluate(args))
-{'residuals': {'T': Quantity(array(-101.85), "kelvin"),
-               'V': Quantity(array(-0.0138...), "meter ** 3 / second"),
-               'p': Quantity(array(-100000.), "pascal")},
- 'thermo_props': {'source': {'S': Quantity(array(194.096...), "watt / kelvin"),
-                             'T': Quantity(array(400.), "kelvin"),
-                             'T_ref': Quantity(array(298.15), "kelvin"),
-                             'V': Quantity(array(0.0166...), "meter ** 3 / second"),
-                             'mu': {'Methane': Quantity(array(-148614.302...), "joule / mole")},
-                             'n': {'Methane': Quantity(array(1.), "mole / second")},
-                             'p': Quantity(array(200000.), "pascal"),
-                             'p_ref': Quantity(array(100000.), "pascal")}},
- 'vectors': {'bounds': Quantity(array([2.e+05, 1.e+00, 4.e+02]), "dimensionless"),
-             'residuals': Quantity(array([-1.0185...e+09, -4.986...e+08, -1.00...e+07]), "dimensionless")}}
+>>> print_nested_mapping(numeric.function.evaluate(args), fmt=".5g~P")
+    ├── residuals
+    │   ├── T: -101.85 K
+    │   ├── V: -0.013851 m³/s
+    │   └── p: -1×10⁵ Pa
+    ├── thermo_props
+    │   └── source
+    │       ├── S: 194.1 W/K
+    │       ├── T: 400 K
+    │       ├── T_ref: 298.15 K
+    │       ├── V: 0.016629 m³/s
+    │       ├── mu
+    │       │   └── Methane: -1.4861×10⁵ J/mol
+    │       ├── n
+    │       │   └── Methane: 1 mol/s
+    │       ├── p: 2×10⁵ Pa
+    │       └── p_ref: 1×10⁵ Pa
+    └── vectors
+        ├── bounds: [2e+05 1 400]
+        └── residuals: [-1.0185e+09 -4.9864e+08 -1e+07]
 
 Here we see the residuals as physical quantities, but also converted to a dimensionless vector, representing the quotient of residuals and their tolerances. Thermodynamic properties are included, and model properties would, if there were any.
 

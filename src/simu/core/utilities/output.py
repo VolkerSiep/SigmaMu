@@ -1,9 +1,10 @@
 # stdlib
 from sys import stdout
 from io import Writer
+from collections.abc import Mapping
 
 # internal
-from .types import Map
+from .types import Map, NestedMap
 
 
 class ProgressTableOutput:
@@ -62,3 +63,77 @@ class ProgressTableOutput:
             self._first = False
 
         write(" ".join(elem) + "\n")
+
+
+def print_nested_mapping[T](
+        structure: NestedMap[T],
+        fmt: str = "",
+        output: Writer[str] | None = stdout):
+    """Print the nested structure like the terminal `tree` command.
+
+    Examples:
+
+    >>> from sys import stdout
+    >>> s = {'a': {'b': 1, 'c': {'d': 2, 'e': 3}}, 'f': {'g': 3}}
+
+    .. note::
+
+        The output arg in the next line is only needed for doctest to evaluate
+        ``stdout`` at call time and thus yield the output in the correct stream.
+
+    >>> print_nested_mapping(s, output=stdout)
+    ├── a
+    │   ├── b: 1
+    │   └── c
+    │       ├── d: 2
+    │       └── e: 3
+    └── f
+        └── g: 3
+
+    >>> from simu import Quantity
+    >>> s = {
+    ...     'H0S0ReferenceState': {
+    ...         'T_ref': Quantity(25, 'degC'),
+    ...         'dh_form': {'Methane': Quantity(-74.87, 'kJ/mol')},
+    ...         'p_ref': Quantity(1, 'atm'),
+    ...         's_0': {'Methane': Quantity(188.66, 'J/mol/K')}},
+    ...     'LinearHeatCapacity': {
+    ...         'cp_a': {'Methane': Quantity(35.64, 'J/mol/K')},
+    ...         'cp_b': {'Methane': Quantity(0.0476 , 'J/mol/K^2')}}
+    ... }
+    >>> print_nested_mapping(s, fmt="~P", output=stdout)
+    ├── H0S0ReferenceState
+    │   ├── T_ref: 25 °C
+    │   ├── dh_form
+    │   │   └── Methane: -74.87 kJ/mol
+    │   ├── p_ref: 1 atm
+    │   └── s_0
+    │       └── Methane: 188.66 J/K/mol
+    └── LinearHeatCapacity
+        ├── cp_a
+        │   └── Methane: 35.64 J/K/mol
+        └── cp_b
+            └── Methane: 0.0476 J/K²/mol
+
+    :param structure: The nested mapping to print.
+    :param fmt: The format string used for leaf nodes.
+    :param output: The output stream to write to. If None, nothing is printed.
+    """
+    write = (lambda t: None) if (output is None) else output.write
+
+    def _print(node: NestedMap[T] | T, prefix: str = ""):
+        if not isinstance(node, Mapping):
+            write(f"{prefix}{node:{fmt}}\n")
+            return
+        items = list(node.items())
+        for i, (key, val) in enumerate(items):
+            is_last = (i == len(items) - 1)
+            connector = "└── " if is_last else "├── "
+            if isinstance(val, Mapping):
+                write(f"{prefix}{connector}{key}\n")
+                extension = "    " if is_last else "│   "
+                _print(val, prefix + extension)
+            else:
+                write(f"{prefix}{connector}{key}: {val:{fmt}}\n")
+
+    _print(structure)

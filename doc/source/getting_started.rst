@@ -74,25 +74,49 @@ Now we can print the argument structure of the function:
 >>> print(func.arg_structure)
 {'model_params': {'length': 'm'}, 'vectors': {'states': ''}}
 
+While this looks still okayish, |SigmaMu| deals a lot with nested dictionaries, and therefore holds the utility function :func:`~simu.core.utilities.output.print_nested_mapping` to ease the pain on eyes and brain:
+
+>>> from simu import print_nested_mapping
+
+.. testsetup::
+
+   >>> from sys import stdout  # necessary so stdout is evaluated at call-time. Only then it points to doctest stream.
+   >>> from simu import print_nested_mapping as pnm
+   >>> def print_nested_mapping(structure, fmt=""):
+   ...     pnm(structure, fmt, output=stdout)
+
+>>> print_nested_mapping(func.arg_structure)
+├── model_params
+│   └── length: m
+└── vectors
+    └── states:
+
+This works on any nested mapping with string-typed keys.
+
 The :class:`~simu.QFunction` is a function object that works on nested dictionaries of `pint`_ quantities, whereas the magnitude is of type ``casadi.SX``. When querying the ``arg_structure``, the values of the dictionaries are the units of measurements as defined in the model's interface.
 
 The ``length`` parameter is a model parameter and registered as such. We have not defined any materials, and hence there are no thermodynamic state variables.
 
 Likewise, we can query what the model will return:
 
->>> print(func.result_structure)
-{'model_props': {'area': 'm ** 2'}, 'vectors': {'bounds': '', 'residuals': ''}}
+>>> print_nested_mapping(func.result_structure)
+├── model_props
+│   └── area: m ** 2
+└── vectors
+    ├── bounds:
+    └── residuals:
 
 As there are no model constraints, the ``residuals`` section here is empty, but we find the calculated ``area`` as a model property.
 
-The model has also collected the default input values for us.
+The model has also collected the default input values for us. The arguments are :class:`~simu.Quantity` objects, hence can be formatted nicely with ``~P`` as a feature of `Pint`_.
 
->>> from pprint import pprint
 >>> args = numeric.arguments
->>> pprint(args)
-{'model_params': {'length': Quantity(10.0, "meter")},
- 'thermo_params': {},
- 'vectors': {'states': Quantity(array([], dtype=float64), "dimensionless")}}
+>>> print_nested_mapping(args, fmt="~P")
+ ├── vectors
+ │   └── states: []
+ ├── model_params
+ │   └── length: 10.0 m
+ └── thermo_params
 
 For a larger real-life problem, this would also include the initial set of independent variables (``state``) and all thermodynamic parameters, collected from the various data sources. Here we see only the ``length`` parameter as being 10 m.
 
@@ -102,8 +126,6 @@ We can overwrite that parameter by changing its value in the obtained structure
 >>> result = func.evaluate(args)
 >>> print(f"{result[NHKeys.MODEL_PROPS]['area']:.3fP~}")
 0.040 m²
-
-Note that the formatting of the physical quantities is utilising `Pint`_ functionality.
 
 Normal project structure
 ------------------------

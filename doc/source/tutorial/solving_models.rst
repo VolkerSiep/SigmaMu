@@ -3,7 +3,7 @@ Solving models - the first process simulation
 =============================================
 
 While process models are pretty by themselves, their real purpose is to be numerically solved and their results to be analyzed.
-In the previous section, we created a model with a pure methane flow and specified temperature, pressure and volume flow, as for each material with :math:`n` species, `math:`n+2` residuals are to be defined for the model to be *square*.
+In the previous section, we created a model with a pure methane flow and specified temperature, pressure and volume flow, as for each material with :math:`n` species, :math:`n+2` residuals are to be defined for the model to be *square*.
 
 For ordinary process simulation, we need our models to be square, that is, balancing the number of residuals and independent variables. Furthermore, the system needs to be well posed in the sense that the residuals are not dependent to each other, and the free variables are thus determined by the residuals. Let us review our example:
 
@@ -20,6 +20,10 @@ Running the solver
 ==================
 .. testsetup::
 
+    >>> from sys import stdout
+    >>> from simu import print_nested_mapping as pnm
+    >>> def print_nested_mapping(structure, fmt=""):
+    ...     pnm(structure, fmt, output=stdout)
     >>> from simu.examples.material_model import Source
 
 To solve the example module, we first wrap the model into a numeric handler:
@@ -44,16 +48,17 @@ The relaxation factor is called ``Alpha``. The first iteration attempts to reduc
 
 The solving process returns a :class:`~simu.core.solver.simulation.report.SimulationSolverReport` object, which contains the content of above printed table for further analysis, but also the model's state vector in the solution point and a property to evaluate the model's properties. In this example, the only interesting part are the thermodynamic properties of the source stream:
 
->>> from pprint import pprint
->>> pprint(result.properties[NHKeys.THERMO_PROPS]["source"])
-{'S': Quantity(array(21.14016295), "watt / kelvin"),
- 'T': Quantity(array(298.15), "kelvin"),
- 'T_ref': Quantity(array(298.15), "kelvin"),
- 'V': Quantity(array(0.00277778), "meter ** 3 / second"),
- 'mu': {'Methane': Quantity(array(-131118.979), "joule / mole")},
- 'n': {'Methane': Quantity(array(0.11205429), "mole / second")},
- 'p': Quantity(array(100000.), "pascal"),
- 'p_ref': Quantity(array(100000.), "pascal")}
+>>> print_nested_mapping(result.properties[NHKeys.THERMO_PROPS]["source"], fmt=".5g~P")
+├── S: 21.14 W/K
+├── T: 298.15 K
+├── T_ref: 298.15 K
+├── V: 0.0027778 m³/s
+├── mu
+│   └── Methane: -1.3112×10⁵ J/mol
+├── n
+│   └── Methane: 0.11205 mol/s
+├── p: 1×10⁵ Pa
+└── p_ref: 1×10⁵ Pa
 
 The least boring result of this simulation is the calculated molar flow of methane:
 
@@ -66,18 +71,28 @@ The process model already defines values for each parameter. These values are ho
 
 For extra convenience, the solver object provides direct mutable access via :meth:`simu.SimulationSolver.model_parameters` to the model's parameters:
 
->>> pprint(solver.model_parameters.to_nested_map())
-{'model_params': {'T': Quantity(25.0, "degree_Celsius"),
-                  'V': Quantity(10.0, "meter ** 3 / hour"),
-                  'p': Quantity(1.0, "bar")},
- 'thermo_params': {'default': {'H0S0ReferenceState': {'T_ref': Quantity(298.15, "kelvin"),
-                                                      'dh_form': {'Methane': Quantity(-74870.0, "joule / mole")},
-                                                      'p_ref': Quantity(100000.0, "pascal"),
-                                                      's_0': {'Methane': Quantity(188.66, "joule / kelvin / mole")}},
-                               'LinearHeatCapacity': {'cp_a': {'Methane': Quantity(35.69, "joule / kelvin / mole")},
-                                                      'cp_b': {'Methane': Quantity(0.05, "joule / kelvin ** 2 / mole")}}}},
- 'vectors': {'delta_states': Quantity(array([ 0.00000000e+00,  1.11022302e-11, -2.70482711e-03]), "dimensionless"),
-             'states': Quantity(array([2.98150000e+02, 1.00000000e+05, 1.12054293e-01]), "dimensionless")}}
+>>> print_nested_mapping(solver.model_parameters.to_nested_map(), fmt="~P")
+├── model_params
+│   ├── T: 25.0 °C
+│   ├── V: 10.0 m³/h
+│   └── p: 1.0 bar
+├── thermo_params
+│   └── default
+│       ├── H0S0ReferenceState
+│       │   ├── T_ref: 298.15 K
+│       │   ├── dh_form
+│       │   │   └── Methane: -74870.0 J/mol
+│       │   ├── p_ref: 100000.0 Pa
+│       │   └── s_0
+│       │       └── Methane: 188.66 J/K/mol
+│       └── LinearHeatCapacity
+│           ├── cp_a
+│           │   └── Methane: 35.69 J/K/mol
+│           └── cp_b
+│               └── Methane: 0.05 J/K²/mol
+└── vectors
+    ├── delta_states: [0.0 1.1102230246251559e-11 -0.0027048271089606195]
+    └── states: [298.15 100000.0 0.112054293180843]
 
 Let's modify the input:
 
@@ -117,11 +132,14 @@ Handling starting values
 The model hosts its initial state, defined through the :class:`~simu.MaterialDefinition` objects. For our freshly instantiated example model, this is
 
 >>> numeric = NumericHandler(Source.top())
->>> pprint(numeric.export_state())
-{'non-canonical': {},
- 'thermo': {'source': {'T': '400 K',
-                       'n': {'Methane': '1 mol'},
-                       'p': '200000 Pa'}}}
+>>> print_nested_mapping(numeric.export_state())
+    ├── thermo
+    │   └── source
+    │       ├── T: 400 K
+    │       ├── p: 200000 Pa
+    │       └── n
+    │           └── Methane: 1 mol
+    └── non-canonical
 
 Once we solve the model, the solver will by default retain the solution state (see ``retain_solution``):
 
@@ -130,11 +148,14 @@ Once we solve the model, the solver will by default retain the solution state (s
 >>> print(f"This took {len(result.iterations)} iteration(s).")
 This took 4 iteration(s).
 
->>> pprint(numeric.export_state())
-{'non-canonical': {},
- 'thermo': {'source': {'T': '298.1... K',
-                       'n': {'Methane': '0.11205... mol'},
-                       'p': '100000 Pa'}}}
+>>> print_nested_mapping(numeric.export_state())
+    ├── thermo
+    │   └── source
+    │       ├── T: 298.14999999999998 K
+    │       ├── p: 100000 Pa
+    │       └── n
+    │           └── Methane: 0.11205429318084301 mol
+    └── non-canonical
 
 If we run the solver again without changing any input, we get:
 

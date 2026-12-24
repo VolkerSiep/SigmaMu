@@ -6,7 +6,8 @@ V1.1b1
 ======
 Changes
 -------
-(none yet)
+- Provide :func:`~simu.core.utilities.output.print_nested_mapping` function for universal printing of nested structures, specifically with numerical / :class:`~simu.Quantity` values.
+
 
 V1.0
 ====

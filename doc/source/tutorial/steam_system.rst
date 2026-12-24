@@ -342,18 +342,18 @@ The code to run the model itself is rather generic and as follows:
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
-   :lines: 1-10
+   :lines: 1-12
    :lineno-start: 1
    :linenos:
 
-Line 10 evaluates all properties of the process model, including the residuals and the numerical vectors for bounds and residuals, useful for debugging and analysis. The physically relevant entries are ``props["thermo_props"]`` and ``props["model_props"]``.
+Lines 7 and 8 define a filter to exclude properties that are not interesting for this example, for instance mole fractions ``x``.
 
-To print the results a bit nicer, we here coded a function that filters the results by excluding keys of minor interest and already formatting the printing of ``Quality`` instances, and another one to print first the stream results and then the model properties:
+A little helper function prints the relevant results, which are the stream properties ``props[NHKeys.THERMO_PROPS]`` and the model properties ``props[NHKeys.MODEL_PROPS]``:
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
-   :lines: 19-37
-   :lineno-start: 19
+   :lines: 22-28
+   :lineno-start: 22
    :linenos:
 
 Interesting results there are:
@@ -368,8 +368,8 @@ This is where the fun really starts, as it is possible to investigate the effect
 
 .. exampleinclude:: steam_system/simulation.py
    :language: python
-   :lines: 12-16
-   :lineno-start: 12
+   :lines: 15-19
+   :lineno-start: 15
    :linenos:
 
 Now:

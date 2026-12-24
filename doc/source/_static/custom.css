@@ -24,3 +24,7 @@ button.copybtn {
    /* font-style: italic; /* Apply italic formatting */
     text-decoration: underline; /* Add underline */
 }
+
+.highlight .go {
+    color: #000080;
+}
