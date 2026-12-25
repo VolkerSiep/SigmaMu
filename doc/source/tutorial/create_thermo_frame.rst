@@ -92,11 +92,7 @@ However, now we have our frame object and can ask it for the required thermodyna
 
 .. testsetup::
 
-   >>> from sys import stdout
-   >>> from simu import print_nested_mapping as pnm
-   >>> def print_nested_mapping(structure, fmt=""):
-   ...     pnm(structure, fmt, output=stdout)
-   >>> from simu.examples.ideal_gas import frame, parameters
+    >>> from simu.examples.ideal_gas import frame, parameters
 
 >>> print_nested_mapping(frame.parameter_structure)
 ├── H0S0ReferenceState

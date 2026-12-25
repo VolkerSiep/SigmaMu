@@ -20,10 +20,6 @@ Running the solver
 ==================
 .. testsetup::
 
-    >>> from sys import stdout
-    >>> from simu import print_nested_mapping as pnm
-    >>> def print_nested_mapping(structure, fmt=""):
-    ...     pnm(structure, fmt, output=stdout)
     >>> from simu.examples.material_model import Source
 
 To solve the example module, we first wrap the model into a numeric handler:

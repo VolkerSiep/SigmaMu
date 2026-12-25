@@ -76,15 +76,6 @@ Now we can print the argument structure of the function:
 
 While this looks still okayish, |SigmaMu| deals a lot with nested dictionaries, and therefore holds the utility function :func:`~simu.core.utilities.output.print_nested_mapping` to ease the pain on eyes and brain:
 
->>> from simu import print_nested_mapping
-
-.. testsetup::
-
-   >>> from sys import stdout  # necessary so stdout is evaluated at call-time. Only then it points to doctest stream.
-   >>> from simu import print_nested_mapping as pnm
-   >>> def print_nested_mapping(structure, fmt=""):
-   ...     pnm(structure, fmt, output=stdout)
-
 >>> print_nested_mapping(func.arg_structure)
 ├── model_params
 │   └── length: m

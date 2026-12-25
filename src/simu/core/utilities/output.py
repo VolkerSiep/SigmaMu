@@ -73,15 +73,8 @@ def print_nested_mapping[T](
 
     Examples:
 
-    >>> from sys import stdout
     >>> s = {'a': {'b': 1, 'c': {'d': 2, 'e': 3}}, 'f': {'g': 3}}
-
-    .. note::
-
-        The output arg in the next line is only needed for doctest to evaluate
-        ``stdout`` at call time and thus yield the output in the correct stream.
-
-    >>> print_nested_mapping(s, output=stdout)
+    >>> print_nested_mapping(s)
     ├── a
     │   ├── b: 1
     │   └── c
@@ -101,7 +94,7 @@ def print_nested_mapping[T](
     ...         'cp_a': {'Methane': Quantity(35.64, 'J/mol/K')},
     ...         'cp_b': {'Methane': Quantity(0.0476 , 'J/mol/K^2')}}
     ... }
-    >>> print_nested_mapping(s, fmt="~P", output=stdout)
+    >>> print_nested_mapping(s, fmt="~P")
     ├── H0S0ReferenceState
     │   ├── T_ref: 25 °C
     │   ├── dh_form

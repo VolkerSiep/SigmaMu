@@ -67,10 +67,6 @@ So far, we did not provide the parameter values, but the material definition has
 
 .. testsetup::
 
-   >>> from sys import stdout
-   >>> from simu import print_nested_mapping as pnm
-   >>> def print_nested_mapping(structure, fmt=""):
-   ...     pnm(structure, fmt, output=stdout)
    >>> from simu.examples.ideal_gas_material import missing_symbols, store
 
 

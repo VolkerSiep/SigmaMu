@@ -7,7 +7,7 @@ V1.1b1
 Changes
 -------
 - Provide :func:`~simu.core.utilities.output.print_nested_mapping` function for universal printing of nested structures, specifically with numerical / :class:`~simu.Quantity` values.
-
+- Improvements consistency of documentation and modernization of examples.
 
 V1.0
 ====
@@ -61,7 +61,8 @@ Changes
 
     As of this point, |SigmaMu| has been used successfully in an actual project with a system size of over 1000 variables.
     The model solves in 0.3 seconds, while the preparation of the model for solving can still take 2 about seconds.
-    The bottle-neck here is in the preparation of the `CasADi`_ function to calculate ten-thousands of individual properties.
+    The bottle-neck here is in the preparation of the `CasADi`_ function in combination with `Pint`_ unit conversions and
+    checks to calculate ten-thousands of individual properties.
     We will address this matter soon - easiest by allowing to exclude many properties that are not of interest in the
     context of process modelling results (for instance chemical potentials, standard state properties, etc.)
 
