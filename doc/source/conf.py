@@ -112,12 +112,13 @@ html_show_sourcelink = False
 html_favicon = "_static/goose.png"
 todo_include_todos = True
 
-mathjax3_config = {
+mathjax4_config = {
     "tex": {
         "macros": {
             "emul": r'{\stackrel{E}{\cdot}}',
             "vec": [r'{\mathbf{\boldsymbol{#1}}}', 1],
-            "standard": r'{\circ\hspace{-1.45ex}-}',
+
+            "standard": r'{\unicode{x29b5}}',
             "pade": [r"\left .\frac{\partial #1}{\partial #2} \right |_{#3}", 3]
         }
     }
