@@ -11,7 +11,7 @@ from module import component, another_component
 Only for mentioned libraries, we always use
 ```python
 import numpy as np
-import casadi as cas
+import casadi as ca
 import pandas as pd
 import matplotlib.pyplot as plt
 ```

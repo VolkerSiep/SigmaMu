@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 
 # external modules
 import numpy as np
-import casadi as cas
+import casadi as ca
 
 # internal modules
 from simu.core.thermo.state import InitialState
@@ -140,9 +140,9 @@ class RedlichKwongEOS(ThermoContribution, ABC):
             C_t = res[f"{c_name}_T"] = jacobian(res[c_name], T)
             C_n = res[f"{c_name}_n"] = jacobian(res[c_name], n).T  # jacobian transposes
         else:
-            C = res[c_name] = Quantity(cas.SX(1, 1), "m**3/mol") * n.units
-            C_t = res[f"{c_name}_T"] = Quantity(cas.SX(1, 1), "m**3/mol/K") * n.units
-            C_n = res[f"{c_name}_n"] = Quantity(cas.SX(*n.shape), "m**3/mol")
+            C = res[c_name] = Quantity(ca.SX(1, 1), "m**3/mol") * n.units
+            C_t = res[f"{c_name}_T"] = Quantity(ca.SX(1, 1), "m**3/mol/K") * n.units
+            C_n = res[f"{c_name}_n"] = Quantity(ca.SX(*n.shape), "m**3/mol")
 
         # common terms
         N = qsum(n)

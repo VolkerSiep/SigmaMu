@@ -38,6 +38,11 @@ IdealMix
   :show-inheritance:
   :exclude-members: __init__, __new__
 
+IdealState
+-------------
+.. autoclass:: IdealState
+  :exclude-members: __init__, __new__
+
 GibbsIdealGas
 -------------
 .. autoclass:: GibbsIdealGas

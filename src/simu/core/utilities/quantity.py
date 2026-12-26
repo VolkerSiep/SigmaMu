@@ -6,7 +6,7 @@ numeric."""
 from collections.abc import Mapping
 
 # external modules
-import casadi as cas  # import as module to distinguish name-equal functions
+import casadi as ca
 from pint import UnitRegistry, set_application_registry, Quantity as QtyType
 from pint.util import UnitsContainer
 
@@ -139,12 +139,12 @@ class SymbolQuantity(Quantity):
             """Turn the constructor arguments into arguments for the
             baseclass"""
             if sub_keys is None:
-                magnitude = cas.SX.sym(name)
+                magnitude = ca.SX.sym(name)
             elif isinstance(sub_keys, int):
-                magnitude = cas.SX.sym(name, sub_keys)
+                magnitude = ca.SX.sym(name, sub_keys)
             else:
-                magnitude = [cas.SX.sym(f"{name}.{s}") for s in sub_keys]
-                magnitude = cas.vertcat(*magnitude)
+                magnitude = [ca.SX.sym(f"{name}.{s}") for s in sub_keys]
+                magnitude = ca.vertcat(*magnitude)
             return magnitude, units
 
         return super().__new__(Quantity, *attributes(*args, **kwargs))
@@ -164,8 +164,8 @@ def jacobian(dependent: Quantity, independent: Quantity) -> Quantity:
     >>> print(f"{dy_dx:~}")
     x m
     """
-    magnitude = cas.jacobian(dependent.magnitude, independent.magnitude)
-    return Quantity(cas.simplify(magnitude),
+    magnitude = ca.jacobian(dependent.magnitude, independent.magnitude)
+    return Quantity(ca.simplify(magnitude),
                     dependent.units / independent.units)
 
 
@@ -180,7 +180,7 @@ def qsum(quantity: Quantity) -> Quantity:
         and is in that different from the builtin ``sum`` function that sums
         over an iterator of objects.
     """
-    return Quantity(cas.sum1(quantity.magnitude), quantity.units)
+    return Quantity(ca.sum1(quantity.magnitude), quantity.units)
 
 
 def qsqrt(quantity: Quantity | float) -> Quantity:
@@ -188,7 +188,7 @@ def qsqrt(quantity: Quantity | float) -> Quantity:
     measurement"""
     if not isinstance(quantity, Quantity):
         quantity = Quantity(quantity)
-    return Quantity(cas.sqrt(quantity.magnitude), quantity.units**0.5)
+    return Quantity(ca.sqrt(quantity.magnitude), quantity.units**0.5)
 
 
 def qpow(base: Quantity | float, exponent: Quantity | float) -> Quantity:
@@ -211,7 +211,7 @@ def qpow(base: Quantity | float, exponent: Quantity | float) -> Quantity:
     return Quantity(base.magnitude**exponent.magnitude)
 
 
-def conditional(condition: cas.SX, negative: Quantity,
+def conditional(condition: ca.SX, negative: Quantity,
                 positive: Quantity) -> Quantity:
     """Element-wise branching into the positive and negative branch
     depending on the condition and considering the units of measurements.
@@ -235,9 +235,9 @@ def conditional(condition: cas.SX, negative: Quantity,
     units = positive.units
     negative = negative.to(units)  # convert to same unit
     tup_branches = [condition, negative.magnitude, positive.magnitude]
-    tup = zip(*map(cas.vertsplit, tup_branches))
+    tup = zip(*map(ca.vertsplit, tup_branches))
 
-    magnitude = cas.vertcat(*[cas.conditional(c, [n], p) for c, n, p in tup])
+    magnitude = ca.vertcat(*[ca.conditional(c, [n], p) for c, n, p in tup])
     return Quantity(magnitude, units)
 
 
@@ -246,7 +246,7 @@ def qvertcat(*quantities: Quantity) -> Quantity:
     to a vector quantity"""
     units = quantities[0].units
     magnitudes = [q.to(units).magnitude for q in quantities]
-    return Quantity(cas.vertcat(*magnitudes), units)
+    return Quantity(ca.vertcat(*magnitudes), units)
 
 
 def base_unit(unit: str) -> str:

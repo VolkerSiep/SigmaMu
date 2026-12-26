@@ -7,7 +7,7 @@ from copy import deepcopy
 
 # external
 import numpy as np
-import casadi as cas
+import casadi as ca
 
 # internal
 from ..utilities.quantity import Quantity
@@ -231,7 +231,7 @@ class NumericHandler:
     #         self.__arguments = self.__collect_argument_values()
     #     nam, sym, arg = traverse(definition, self.__sym_args, self.__arguments)
     #
-    #     result = Quantity(cas.vertcat(*sym))
+    #     result = Quantity(ca.vertcat(*sym))
     #     self.__sym_args[NHKeys.VECTORS][key] = result
     #     values = Quantity(arg)
     #     self.__arguments[NHKeys.VECTORS][key] = values
@@ -271,7 +271,7 @@ class NumericHandler:
     #
     #     nam, sym = traverse(definition, self.__sym_res)
     #
-    #     result = Quantity(cas.vertcat(*sym))
+    #     result = Quantity(ca.vertcat(*sym))
     #     self.__sym_res[NHKeys.VECTORS][key] = result
     #     self.__vec_res_names[key] = nam
     #     return result
@@ -387,7 +387,7 @@ class VectorMapper:
 
     @property
     def sym_vector(self) -> Quantity:
-        return Quantity(cas.vertcat(*self.raw))
+        return Quantity(ca.vertcat(*self.raw))
 
     @property
     def keys(self) -> list[str]:

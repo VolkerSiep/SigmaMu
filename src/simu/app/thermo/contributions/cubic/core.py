@@ -91,7 +91,7 @@ class NonSymmetricMixingRule(ThermoContribution):
 
         n, N, a_n, tau_1, tau_2 = extract()
 
-        # pre-factors can be reused to minimise graph size
+        # pre-factors can be reused to minimize graph size
         cache = [{}, {}]
 
         def c_1(i: int, j: int) -> SymbolQuantity:

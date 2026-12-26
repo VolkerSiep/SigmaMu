@@ -7,7 +7,7 @@ from collections.abc import (
 from dataclasses import dataclass
 
 # external libs
-import casadi as cas
+import casadi as ca
 import numpy as np
 
 # internal libs
@@ -180,7 +180,7 @@ class ParameterDictionary(dict):
 
 
 type _OType = float | Quantity | Mapping[str, Quantity]
-type _SType = float | cas.SX
+type _SType = float | ca.SX
 
 
 class QuantityDict(dict[str, Quantity]):
@@ -435,23 +435,23 @@ def log[V](quantity: V) -> V:
 
     The other unary functions are defined in the same manner.
     """
-    return unary_func(quantity, cas.log)
+    return unary_func(quantity, ca.log)
 
 
-log10: UFuncType = lambda x: unary_func(x, cas.log10)
-exp: UFuncType = lambda x: unary_func(x, cas.exp)
-sin: UFuncType = lambda x: unary_func(x, cas.sin)
-cos: UFuncType = lambda x: unary_func(x, cas.cos)
-tan: UFuncType = lambda x: unary_func(x, cas.tan)
-arcsin: UFuncType = lambda x: unary_func(x, cas.arcsin)
-arccos: UFuncType = lambda x: unary_func(x, cas.arccos)
-arctan: UFuncType = lambda x: unary_func(x, cas.arctan)
-sinh: UFuncType = lambda x: unary_func(x, cas.sinh)
-cosh: UFuncType = lambda x: unary_func(x, cas.cosh)
-tanh: UFuncType = lambda x: unary_func(x, cas.tanh)
-arcsinh: UFuncType = lambda x: unary_func(x, cas.arcsinh)
-arccosh: UFuncType = lambda x: unary_func(x, cas.arccosh)
-arctanh: UFuncType = lambda x: unary_func(x, cas.arctanh)
+log10: UFuncType = lambda x: unary_func(x, ca.log10)
+exp: UFuncType = lambda x: unary_func(x, ca.exp)
+sin: UFuncType = lambda x: unary_func(x, ca.sin)
+cos: UFuncType = lambda x: unary_func(x, ca.cos)
+tan: UFuncType = lambda x: unary_func(x, ca.tan)
+arcsin: UFuncType = lambda x: unary_func(x, ca.arcsin)
+arccos: UFuncType = lambda x: unary_func(x, ca.arccos)
+arctan: UFuncType = lambda x: unary_func(x, ca.arctan)
+sinh: UFuncType = lambda x: unary_func(x, ca.sinh)
+cosh: UFuncType = lambda x: unary_func(x, ca.cosh)
+tanh: UFuncType = lambda x: unary_func(x, ca.tanh)
+arcsinh: UFuncType = lambda x: unary_func(x, ca.arcsinh)
+arccosh: UFuncType = lambda x: unary_func(x, ca.arccosh)
+arctanh: UFuncType = lambda x: unary_func(x, ca.arctanh)
 
 
 @dataclass

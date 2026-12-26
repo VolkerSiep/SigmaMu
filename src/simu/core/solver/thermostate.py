@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 from collections.abc import Sequence
 
 import numpy as np
-import casadi as cas
+import casadi as ca
 
 from ..utilities.structures import flatten_dictionary
 
@@ -22,8 +22,8 @@ def __define_functions(
         frame: ThermoFrame,
         parameters: NestedMap[Quantity],
         initial_state: InitialState
-) -> tuple[cas.Function, cas.Function]:
-    x = cas.SX.sym("x", len(frame.species) + 2)
+) -> tuple[ca.Function, ca.Function]:
+    x = ca.SX.sym("x", len(frame.species) + 2)
     result = frame(x, parameters)
     props = result["props"]
 
@@ -31,21 +31,21 @@ def __define_functions(
     p_res = (props["p"] / initial_state.pressure).to("").m - 1
     n_res = (props["n"] / initial_state.mol_vector).to("").m - 1
 
-    def unpack(name) -> list[cas.SX]:
+    def unpack(name) -> list[ca.SX]:
         flat = flatten_dictionary(result.get("name", {}))
         return [v.m for v in flat.values()]
 
-    bounds = cas.vertcat(*unpack("bounds"))
-    residuals = cas.vertcat(*[t_res, p_res, n_res])
+    bounds = ca.vertcat(*unpack("bounds"))
+    residuals = ca.vertcat(*[t_res, p_res, n_res])
 
-    dr_dx = cas.jacobian(residuals, x)
+    dr_dx = ca.jacobian(residuals, x)
 
     # function for relaxation factor
-    dx = cas.SX.sym("dx", len(frame.species) + 2)
-    alpha = -bounds / cas.jtimes(bounds, x, dx)
+    dx = ca.SX.sym("dx", len(frame.species) + 2)
+    alpha = -bounds / ca.jtimes(bounds, x, dx)
 
-    return (cas.Function("r", [x], [residuals, dr_dx], ["x"], ["r", "dr_dx"]),
-            cas.Function("a", [x, dx], [alpha], ["x", "dx"], ["alpha"]))
+    return (ca.Function("r", [x], [residuals, dr_dx], ["x"], ["r", "dr_dx"]),
+            ca.Function("a", [x, dx], [alpha], ["x", "dx"], ["alpha"]))
 
 
 def refine_initial_state(
@@ -79,13 +79,13 @@ def refine_initial_state(
     order to allow for arbitrary internal state definitions.
     """
     f_r, f_a = __define_functions(frame, parameters, initial_state)
-    estimate = cas.DM(estimate)
+    estimate = ca.DM(estimate)
     for iteration in range(30):
         r, dr_dx = f_r(estimate)
         if r.T @ r < REL_TOL ** 2:
             break
-        dx = -cas.solve(dr_dx, r)
-        assert isinstance(dx, cas.DM)
+        dx = -ca.solve(dr_dx, r)
+        assert isinstance(dx, ca.DM)
         a = np.squeeze(np.array(f_a(estimate, dx)))
         a = a[0 < a]
         if len(a):
