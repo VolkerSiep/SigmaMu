@@ -44,3 +44,8 @@ path_to_flat_key
 nested_map
 ----------
 .. autofunction:: simu.core.utilities.structures.nested_map
+
+
+print_nested_mapping
+--------------------
+.. autofunction:: simu.core.utilities.output.print_nested_mapping

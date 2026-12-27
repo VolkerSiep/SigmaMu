@@ -1,4 +1,4 @@
-import casadi as cas
+import casadi as ca
 
 from simu.core.thermo.contribution import ThermoContribution, registered_contribution
 from simu.core.thermo.species import SpeciesDefinition
@@ -152,7 +152,7 @@ class Elemental(ThermoContribution):
         w_e = qvertcat(*[aw[e] for e in all_elements])
 
         # create stoichiometry matrix
-        stoichiometry = Quantity(cas.DM(
+        stoichiometry = Quantity(ca.DM(
             [[definition.elements.get(e, 0) for e in all_elements]
             for definition in self.species_definitions.values()]))
 

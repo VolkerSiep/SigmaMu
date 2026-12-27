@@ -1,11 +1,11 @@
 ==============
 Linear solvers
 ==============
-As a sub-problem for nearly all simulation disciplines, linear systems must be solved. More specifically, the system matrix for process models in ``SigmaMu`` can reach :math:`O(10^5)` for models with large scope and/or level of detail.
+As a sub-problem for nearly all simulation disciplines, linear systems must be solved. More specifically, the system matrix for process models in |SigmaMu| can reach :math:`O(10^5)` for models with large scope and/or level of detail.
 
 .. note::
 
-    As ``SigmaMu`` formulates most of the model via explicit relationships of properties, the system size is by about two magnitudes lower than in other equation oriented modelling tools, such as ``gPROMs`` or ``Modelica``. The explicit formulation includes the entire thermodynamic model formulation and calculation of physical properties.
+    As |SigmaMu| formulates most of the model via explicit relationships of properties, the system size is by about two magnitudes lower than in other equation oriented modelling tools, such as ``gPROMs`` or ``Modelica``. The explicit formulation includes the entire thermodynamic model formulation and calculation of physical properties.
 
     As an example, a process of 10 packed columns, where each packing is discretised into 10 slices - or 10 tray columns with 10 stages each, and the gas liquid boundary layer of each slice is discretised into 10 reactive elements, an eight-species system yields typically 10 x 10 x 10 x (8 + 2) = 10000 variables.
 
@@ -19,11 +19,11 @@ Comparison
 Numpy solver
 ------------
 The standard `numpy.linalg.solve` solver is robust for non-singular matrices, as the pivoting is solely performed to maximize numerical accuracy.
-However, its computational cost is truly cubic in system size, and solving a system of size :math:`1.5\times 10^4` requires about 10 seconds. But this also means that using ``numpy`` is a robust and suitable choice for systems of size up to 10\ :sup:`3`.
+However, its computational cost is truly cubic in system size, and solving a system of size :math:`1.5\times 10^4` requires about 10 seconds. But this also means that using `NumPy`_ is a robust and suitable choice for systems of size up to 10\ :sup:`3`.
 
 Casadi solver
 -------------
-`CasADi`_ features high performant and efficient functionality for solving differential equation systems that come with control problems, and, as a very essential part of ``SigmaMu``, we obtain Jacobian information from the library. Within the ``SigmaMu`` solvers, we hence retrieve the system matrices as ``casadi.DM`` objects. Though it is possible to solve smaller linear systems, these are not designed to be subject to larger computations.
+`CasADi`_ features high performant and efficient functionality for solving differential equation systems that come with control problems, and, as a very essential part of |SigmaMu|, we obtain Jacobian information from the library. Within the |SigmaMu| solvers, we hence retrieve the system matrices as ``casadi.DM`` objects. Though it is possible to solve smaller linear systems, these are not designed to be subject to larger computations.
 
 Scipy solver
 ------------
@@ -44,7 +44,7 @@ For application of any sparse solver, pre-scaling of the matrix to obtain near u
 
 Pypardiso solver
 ----------------
-The *Intel oneAPI Math Kernel Library PARDISO solver* is wrapped into a python package called `PyPardiso`_. Its ``spsolve`` function is compatible to the ``scipy.sparse.linalg.spsolve`` version, but exploits available cores. However, the performance for a system of size :math:`1.4\times 10^4` is by factor 2-3 inferior to that of `Scipy`_, likely due to the matrix structure and -- for the standards of sparse equation solving -- still too small to efficiently exploit multi-core algorithms. Further, the `PyPardiso`_ solver often fails to solve ``SigmaMu`` typical matrices.
+The *Intel oneAPI Math Kernel Library PARDISO solver* is wrapped into a python package called `PyPardiso`_. Its ``spsolve`` function is compatible to the ``scipy.sparse.linalg.spsolve`` version, but exploits available cores. However, the performance for a system of size :math:`1.4\times 10^4` is by factor 2-3 inferior to that of `Scipy`_, likely due to the matrix structure and -- for the standards of sparse equation solving -- still too small to efficiently exploit multi-core algorithms. Further, the `PyPardiso`_ solver often fails to solve |SigmaMu| typical matrices.
 
 Performance and comparison
 --------------------------

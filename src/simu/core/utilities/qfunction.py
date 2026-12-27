@@ -1,7 +1,7 @@
 from functools import cached_property
 
 import numpy as np
-import casadi as cas
+import casadi as ca
 from pint.facets.plain import PlainUnit
 
 from .structures import flatten_dictionary, unflatten_dictionary
@@ -31,7 +31,7 @@ class QFunction:
             simplify_units: bool = True
     ):
         args_flat = flatten_dictionary(args)
-        arg_sym = cas.vertcat(*[v.magnitude for v in args_flat.values()])
+        arg_sym = ca.vertcat(*[v.magnitude for v in args_flat.values()])
         results_flat = flatten_dictionary(results)
         if simplify_units:
             results_flat = {k: simplify_quantity(v)
@@ -46,19 +46,19 @@ class QFunction:
             except AttributeError:
                 shape = (1, 1)
             self.__res_shapes[key] = shape
-            res_sym.append(cas.reshape(mag, shape[0] * shape[1], 1))
-        res_sym = cas.vertcat(*res_sym)
+            res_sym.append(ca.reshape(mag, shape[0] * shape[1], 1))
+        res_sym = ca.vertcat(*res_sym)
 
         self.arg_units = {k: v.units for k, v in args_flat.items()}
         self.res_units = {k: v.units for k, v in results_flat.items()}
-        self.func = cas.Function(func_name, [arg_sym], [res_sym], ["x"], ["y"])
+        self.func = ca.Function(func_name, [arg_sym], [res_sym], ["x"], ["y"])
 
     def __call__(self, args: NestedMap[Quantity]) -> NestedMutMap[Quantity]:
         """Call operator for the function object, as described above.
 
         :param args: The (partially) symbolic arguments of the function
         """
-        args_flat = cas.vertcat(*[
+        args_flat = ca.vertcat(*[
             value.to(self.arg_units[key]).magnitude
             for key, value in flatten_dictionary(args).items()
         ])
@@ -94,8 +94,8 @@ class QFunction:
         """
         return FlatQDictionary(args, self.arg_units)
 
-    def __extract_entities(self, raw_result: cas.DM) -> Map[cas.DM]:
-        result: MutMap[cas.DM] = {}
+    def __extract_entities(self, raw_result: ca.DM) -> Map[ca.DM]:
+        result: MutMap[ca.DM] = {}
         idx = 0
         for key, shape in self.__res_shapes.items():
             size = shape[0] * shape[1]

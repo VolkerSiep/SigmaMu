@@ -12,7 +12,7 @@ sys.path.insert(0, str(current_dir.parent / "src"))
 
 # -- Project information -----------------------------------------------------
 project = 'SigmaMu'
-copyright = '2021-2026, Volker Siepmann'
+copyright = '2021-2027, Volker Siepmann'
 author = 'Volker Siepmann'
 release = get_version(project)
 
@@ -28,6 +28,7 @@ gen_tutorial_figures()
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
+    # built-in sphinx extensions
     'sphinx.ext.autodoc',
     'sphinx.ext.mathjax',
     'sphinx.ext.ifconfig',
@@ -36,24 +37,28 @@ extensions = [
     'sphinx_copybutton',
     'sphinxcontrib.bibtex',
     'sphinx.ext.doctest',
-    'custom_directives',
-    'sphinx.ext.intersphinx'
+    'sphinx.ext.intersphinx',
+    # own extensions
+    '_ext.comment',
+    '_ext.example_include',
+    '_ext.units'
+    # '_ext.debug',  # to show details on missing references when building doc
 ]
 
 nitpicky = True  # to check that all internal references work
 
-
 intersphinx_mapping = {
-    'python': ('https://docs.python.org/3', None),
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "pint": ("https://pint.readthedocs.io/en/stable/", None),
 }
 
 nitpick_ignore = [
-    ("py:class", "simu.core.utilities.types.__V"),
-    ("py:data", "simu.core.utilities.structures._V"),
-    ("py:data", "simu.core.utilities.qstructures._V"),
-    ("py:class", "casadi.SX"),
-    ("py:class", "casadi.casadi.SX"),  # no clue why it tries to find this!?
+    ("py:class", "numpy._typing._array_like.NDArray"),  # inter-sphinx bug
+    ("py:class", "casadi.casadi.SX"),
 ]
+nitpick_ignore.extend([("py:class", n) for n in "VRMT"]) # parameter types
 
 # autoclass_content = 'both'
 autodoc_member_order = 'bysource'
@@ -107,20 +112,19 @@ html_show_sourcelink = False
 html_favicon = "_static/goose.png"
 todo_include_todos = True
 
-mathjax3_config = {
+mathjax4_config = {
     "tex": {
         "macros": {
             "emul": r'{\stackrel{E}{\cdot}}',
             "vec": [r'{\mathbf{\boldsymbol{#1}}}', 1],
-            "standard": r'{\circ\hspace{-1.45ex}-}',
+
+            "standard": r'{\unicode{x29b5}}',
             "pade": [r"\left .\frac{\partial #1}{\partial #2} \right |_{#3}", 3]
         }
     }
 }
 
 rst_prolog = r"""
-.. |m3| replace:: m\ :sup:`3`
-.. |degC| replace:: °C
 .. |SigmaMu| replace:: :math:`\color{#0044aa}\mathtt{SigmaMu}`
 """
 

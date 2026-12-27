@@ -1,6 +1,6 @@
 from abc import abstractmethod
 
-import casadi as cas
+import casadi as ca
 
 from simu.core.thermo.contribution import ThermoContribution, registered_contribution
 from simu.core.utilities.quantity import  Quantity
@@ -156,9 +156,9 @@ class PitzerDebyeHueckel(ExcessBasePitzer):
     One could consider the solvent properties as being temperature-dependent,
     but this is omitted, as the dominant impact is captured by the
     :math:`T^{-3/2}` dependency, and the model was developed with the intention
-    to keep the property values at 25 |degC|. Secondary impact of temperature
-    is to be caught by parametrizing the short-range binary and ternary
-    interaction.
+    to keep the property values at 25 :unit:`degC`. Secondary impact of
+    temperature is to be caught by parametrizing the short-range binary and
+    ternary interaction.
 
     The dimensionless long-range contribution is then additionally a function
     of ionic strength :math:`I`.
@@ -295,7 +295,7 @@ class PitzerBinaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(cas.SX.zeros(len(self.species)))
+        chi_b = Quantity(ca.SX.zeros(len(self.species)))
 
         for k in (0, 1):
             for m in range(5):
@@ -372,7 +372,7 @@ class PitzerTernaryInteraction(ExcessBasePitzer):
             return cache[(idx_i, idx_j, idx_k)]
 
         chi, chi_t, chi_i = Quantity(0), Quantity(0, "1/K"), Quantity(0)
-        chi_b = Quantity(cas.SX.zeros(len(self.species)))
+        chi_b = Quantity(ca.SX.zeros(len(self.species)))
 
         for m in range(5):
             p_name = f"gamma_{m+1}"

@@ -5,7 +5,7 @@ from collections.abc import Generator, Sequence, Callable
 from dataclasses import dataclass
 
 # external
-import casadi as cas
+import casadi as ca
 import numpy as np
 from numpy.typing import NDArray
 from scipy.sparse import csr_array
@@ -237,8 +237,8 @@ class SimulationSolver:
         x = args[NHKeys.VECTORS][NHKeys.STATES]
         dx = args[NHKeys.VECTORS][NHKeys.DELTA_STATES]
         r, b = vectors[NHKeys.RESIDUALS], vectors[NHKeys.BOUNDS]
-        jac = Quantity(cas.jacobian(r.m, x.m))
-        a = Quantity(-b.m / cas.jtimes(b.m, x.m, dx.m))
+        jac = Quantity(ca.jacobian(r.m, x.m))
+        a = Quantity(-b.m / ca.jtimes(b.m, x.m, dx.m))
         f_r = QFunction(args, {"r": r, "dr_dx": jac})
         f_b = QFunction(args, {"b": b, "a": a})
         f_y = QFunction(args, res)
