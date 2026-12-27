@@ -19,6 +19,37 @@ If a redundant residual occurs, one will not find a state variable to assign thi
 
 The best is to limit this method to smaller model parts in the hierarchical context. Once established, these model parts can then be cleared and included in a simplified form into the parent context.
 
+Numerical analysis
+==================
+
+Use :func:`~simu.analyse_system` before constructing a solver to find which
+states and residuals to inspect. For example, suppose the source model
+specifies the same temperature twice.
+
+>>> from simu import NumericHandler, analyse_system
+>>> from simu.examples.material_model import Source
+>>> class RedundantSource(Source):
+...     def define(self):
+...         super().define()
+...         self.residuals.add("T_copy", self.residuals["T"].value, "K")
+>>> model = NumericHandler(RedundantSource.top())
+>>> report = analyse_system(model)
+>>> report.rank, report.state_nullity, report.residual_nullity
+(3, 0, 1)
+>>> sorted(name for name, weight in report.residual_weights.items()
+...        if weight > 0.1)
+['T', 'T_copy']
+
+The three states are constrained, but there is one dependency among the
+four residuals. Both temperature equations have weight 0.5. The analysis
+identifies the pair without deciding which equation to remove.
+
+If a specification is missing, inspect ``report.state_weights`` in the same
+way. A square model can have both free directions and dependent residuals.
+Since the analysis uses derivatives at the initial state, check the starting
+values and scaling before changing the model. A derivative can vanish at a
+particular point even when the underlying equations are independent.
+
 Advanced DOF analysis
 =====================
 The graphical analysis is best performed graphically.

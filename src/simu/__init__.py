@@ -34,6 +34,7 @@ from .core.model.base import Model
 from .core.model.amodel import AModel
 from .core.numeric import NumericHandler, NHKeys
 from .core.numeric.filter import PropertyFilter
+from .core.solver.analysis import analyse_system
 from .core.solver.simulation.solver import SimulationSolver
 from .core.solver.simulation.config import SimulationSolverConfig
 from .core.solver.thermofit.solver import ThermoFitSolver

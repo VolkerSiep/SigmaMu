@@ -43,6 +43,30 @@ The applied variable update is then
 
 With above scheme, the model is solved iteratively until the residual values drop below their tolerance.
 
+System matrix analysis
+----------------------
+
+The singular value decomposition of the normalised Jacobian :math:`J_{rx}`
+identifies unconstrained state directions (its right null space) and
+linearly dependent residuals (its left null space). The weight of a variable
+or residual is the sum of the squared components of its coordinate across
+an orthonormal basis of the corresponding null space. This is independent
+of the choice of basis, even when several singular values vanish.
+
+For large, nearly square systems with few missing or redundant constraints,
+use ``sparse=True``. This uses a sparse LU factorisation and a partial SVD.
+The number of singular vectors required grows with the sum of the two
+nullities. The default dense SVD is preferable for small systems or many
+dependencies. If the iterative search fails or its basis would exceed the
+size of the matrix, the analysis retries with a dense SVD for matrices of up
+to one million entries. For larger matrices it reports the failure instead
+of allocating a dense copy.
+
+.. autofunction:: simu.analyse_system
+
+.. autoclass:: simu.core.solver.analysis.SystemAnalysis
+   :members:
+
 SimulationSolver
 ----------------
 .. autoclass:: simu.SimulationSolver
