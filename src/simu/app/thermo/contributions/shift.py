@@ -63,6 +63,39 @@ class StandardStateShift(ThermoContribution):
     ``H2O``. In that case, its value shall be non-zero but otherwise arbitrary,
     as only the intensive compositional state impacts the chemical potential
     and hence the shift.
+
+    As an **example**, consider to have applied a simple excess model for a
+    binary system with binary interaction:
+
+    .. math:: \Delta G^\mathrm{ex} = N\,R\,T\,x_A\,a_{AB}\,x_B
+
+    The objective is to shift the standard state for species :math:`B` to that
+    of infinite dilution in :math:`A`. The excess chemical potential of
+    :math:`B` is:
+
+    .. math::
+
+        \Delta^\mathrm{ex}\mu_B =
+          \pade{G^\mathrm{ex}}{n_{B}}{T, p} = R\,T\,a_{AB}\,x_{A}^2
+
+    For the standard state, it is :math:`x_{A} = 1`, such that the required
+    shift is :math:`R\,T\,a`. This yields a total excess chemical potential of
+    :math:`R\,T\,a_{AB}\,(x_{A}^2 - 1)`, which correctly assumes the value zero
+    at the new standard state.
+
+    .. note::
+
+        Practically, this helps to decouple model parameterization. In this
+        example, data for diluted :math:`B` in :math:`A` can be used to fit the
+        standard state parameters of :math:`B`. Subsequently, the interaction
+        :math:`a_{AB}` can be found without impacting model predictions for the
+        infinite / sufficiently diluted system.
+
+        The question of which standard state to chose is therefore a lot more
+        liberal than normally taught. Firstly, it can be chosen arbitrarily and
+        different for individual species. Secondly, it can be chosen in such way
+        that a maximum of reliable available observations are covered by it.
+
     """
 
     def define(self, res):

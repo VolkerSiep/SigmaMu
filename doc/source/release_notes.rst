@@ -6,6 +6,7 @@ V1.1b1
 ======
 Changes
 -------
+- Implement contribution for shifting the standard states to another composition, e.g. for Henry components as :class:`~simu.app.thermo.contributions.shift.StandardStateShift`.
 - Provide :func:`~simu.core.utilities.output.print_nested_mapping` function for universal printing of nested structures, specifically with numerical / :class:`~simu.Quantity` values.
 - Improvements consistency of documentation and modernization of examples.
 
