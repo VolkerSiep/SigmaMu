@@ -305,6 +305,10 @@
     "pitzer_ternary_chi": "@1=((b_0*b_1)*b_2), (((((@1*gamma_1.H2O.Na+.SO42-)+((@1*gamma_2.H2O.Na+.SO42-)*(T-T_ref)))+((@1*gamma_3.H2O.Na+.SO42-)*((1./T)-(1./T_ref))))+((@1*gamma_4.H2O.Na+.SO42-)*log((T/T_ref))))+((@1*gamma_5.H2O.Na+.SO42-)*(sq(T)-sq(T_ref))))"
   },
   "special_test.py::test_derivative": "(((tau*C_2)+C_1)+(C_2*tau)) dimensionless",
+  "special_test.py::test_shift_standard_state": {
+    "S": "(S+(a*n_1))",
+    "mu": "@1=(n_0+n_1), @2=(a*T), [(mu_std_0+(sq((n_1/@1))*@2)), ((mu_std_1+(sq((n_0/@1))*@2))-@2)]"
+  },
   "store_test.py::test_create_frame": {
     "BostonMathiasAlphaFunction": {
       "eta": {

@@ -84,6 +84,7 @@ class ReferenceStateShift(ThermoContribution):
         res["S"] += d_s.T @ n
         res["mu"] += d_h - temp * d_s
 
+
 @registered_contribution
 class LinearHeatCapacity(ThermoContribution):
     r"""This contribution implements a simple heat capacity, being linear
@@ -247,7 +248,42 @@ class StandardState(ThermoContribution):
         res["p_std"] = copy(res["p_ref"])
         res["mu_std"] = copy(res["mu"])
 
-        self.declare_vector_keys("mu_std")  # self.species can be default
+        self.declare_vector_keys("mu_std")
+
+
+@registered_contribution
+class IdealState(ThermoContribution):
+    """This contribution assumes the current state to be the ideal state
+    and tags the following properties:
+
+    ============ =========
+    Property     Origin
+    ============ =========
+    ``S_ideal``  ``S``
+    ``p_ideal``  ``p``
+    ``V_ideal``  ``V``
+    ``mu_ideal`` ``mu``
+    ============ =========
+
+    The contribution does not support any options or parameters.
+
+    The main purpose of this contribution is to isolate the total residual or
+    excess contribution. This can for instance be used to shift the standard
+    state symbolically by
+    :class:`~simu.app.thermo.contributions.shift.StandardStateShift`.
+    """
+
+    provides = ["S_ideal", "p_ideal", "mu_ideal"]
+
+    def define(self, res):
+        # tag current chemical potential and entropy as standard state
+        # create copy, such that tagged objects will not be mutated.
+        res["S_ideal"] = copy(res["S"])
+        res["p_ideal"] = copy(res["p"])
+        res["V_ideal"] = copy(res["V"])
+        res["mu_ideal"] = copy(res["mu"])
+
+        self.declare_vector_keys("mu_ideal")
 
 
 @registered_contribution

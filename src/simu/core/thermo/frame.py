@@ -14,7 +14,7 @@ from collections.abc import Sequence, Mapping
 from logging import getLogger
 
 # external modules
-import casadi as cas
+import casadi as ca
 
 # internal modules
 from ..solver.thermostate import refine_initial_state
@@ -132,7 +132,7 @@ class ThermoFrame:
         self.__param_struct: NestedMap[str] = units
 
     def __call__(
-            self, state: cas.SX | Sequence[float],
+            self, state: ca.SX | Sequence[float],
             parameters: NestedMap[Quantity],
             flow: bool = False
     ) -> NestedMap[Quantity]:
@@ -231,10 +231,10 @@ class ThermoFrame:
         """
         return self.__param_struct
 
-    def create_symbol_state(self) -> cas.SX:
+    def create_symbol_state(self) -> ca.SX:
         """Create a symbol state that can be used to call the object functional
         symbolically."""
-        return cas.SX.sym("x", len(self.__species) + 2)
+        return ca.SX.sym("x", len(self.__species) + 2)
 
     def initial_state(
             self, state: InitialState,

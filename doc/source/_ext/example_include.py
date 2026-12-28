@@ -1,17 +1,8 @@
 from pathlib import Path
-from docutils import nodes
-from docutils.parsers.rst import Directive
 from sphinx.directives.code import LiteralInclude
 
 # Path for example files to be included in documentation
-EXAMPLE_PATH = Path(__file__).parents[2] / "src" / "simu" / "examples"
-
-class CommentDirective(Directive):
-    has_content = True
-
-    def run(self):
-        # Just ignore the content
-        return [nodes.comment()]
+EXAMPLE_PATH = Path(__file__).parents[3] / "src" / "simu" / "examples"
 
 
 class ExampleInclude(LiteralInclude):
@@ -40,6 +31,9 @@ class ExampleInclude(LiteralInclude):
 
 
 def setup(app):
-    app.add_directive('comment', CommentDirective)
     app.add_directive("exampleinclude", ExampleInclude)
-    return {'version': '0.1'}   # returns arbitrary data to signal load success
+
+    return {
+        'version': '0.1',
+        "parallel_read_safe": True,
+    }

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from time import time
 
 import numpy as np
-import casadi as cas
+import casadi as ca
 from numpy.typing import NDArray
 from numpy.linalg import lstsq, norm
 from scipy.sparse import csr_array
@@ -48,10 +48,10 @@ class _ParameterSymbol:
 
 @dataclass
 class _FunctionCollection:
-    f_r: cas.Function  # x, p, t -> r, r_x
-    f_bx: cas.Function  # x, p, t, dx -> b, a
-    f_bt: cas.Function  # x, p, t, dt -> b, a
-    f_q: cas.Function  # x, p, t -> q, q_x, q_t, r_t
+    f_r: ca.Function  # x, p, t -> r, r_x
+    f_bx: ca.Function  # x, p, t, dx -> b, a
+    f_bt: ca.Function  # x, p, t, dt -> b, a
+    f_q: ca.Function  # x, p, t -> q, q_x, q_t, r_t
 
 
 class ThermoFitContributionWrapper:
@@ -363,11 +363,11 @@ def _prepare_functions(
     num_states = args[NHKeys.VECTORS][NHKeys.STATES].shape[0]
 
     # define symbols for function arguments
-    x = cas.SX.sym("x", num_states)
-    d_x = cas.SX.sym("d_x", num_states)
-    t = cas.SX.sym("t", len(tau_def))
-    d_t = cas.SX.sym("d_tau", len(tau_def))
-    p = cas.SX.sym("p", len(cont.data_to_model))
+    x = ca.SX.sym("x", num_states)
+    d_x = ca.SX.sym("d_x", num_states)
+    t = ca.SX.sym("t", len(tau_def))
+    d_t = ca.SX.sym("d_tau", len(tau_def))
+    p = ca.SX.sym("p", len(cont.data_to_model))
 
     # replace state
     args[NHKeys.VECTORS][NHKeys.STATES] = Quantity(x)
@@ -390,24 +390,24 @@ def _prepare_functions(
 
     # extract q
     model_props = res[NHKeys.MODEL_PROPS]
-    q = cas.vertcat(
+    q = ca.vertcat(
         *[extract_qty(model_props, path).to("").m
           for path in cont.penalties]
     )
     # apply weight of entire contribution
     q *= cont.weight
-    assert isinstance(q, cas.SX)
+    assert isinstance(q, ca.SX)
 
     # create Jacobian matrices
-    r_x, r_t = cas.jacobian(r, x), cas.jacobian(r, t)
-    q_x, q_t = cas.jacobian(q, x), cas.jacobian(q, t)
+    r_x, r_t = ca.jacobian(r, x), ca.jacobian(r, t)
+    q_x, q_t = ca.jacobian(q, x), ca.jacobian(q, t)
 
     # create functions
     return _FunctionCollection(
-        f_r=cas.Function("f_r", [x, p, t], [r, r_x]),
-        f_bx=cas.Function("f_bx", [x, p, t, d_x], [b, -b / cas.jtimes(b, x, d_x)]),
-        f_bt=cas.Function("f_bt", [x, p, t, d_t], [b, -b / cas.jtimes(b, t, d_t)]),
-        f_q=cas.Function("f_q", [x, p, t], [q, q_x, q_t, r_t])
+        f_r=ca.Function("f_r", [x, p, t], [r, r_x]),
+        f_bx=ca.Function("f_bx", [x, p, t, d_x], [b, -b / ca.jtimes(b, x, d_x)]),
+        f_bt=ca.Function("f_bt", [x, p, t, d_t], [b, -b / ca.jtimes(b, t, d_t)]),
+        f_q=ca.Function("f_q", [x, p, t], [q, q_x, q_t, r_t])
     )
 
 

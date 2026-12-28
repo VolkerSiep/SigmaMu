@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from collections.abc import Iterator, Mapping
 
 # external
-import casadi as cas
+import casadi as ca
 
 # internal
 from .quantity import Quantity
@@ -79,7 +79,7 @@ class ResidualHandler(ResidualProxy):
             raise KeyError(f"Residual {name} already defined")
         self.__residuals[name] = Residual(
             residual,
-            Quantity(cas.DM(tol), tol_unit)
+            Quantity(ca.DM(tol), tol_unit)
         )
 
     def __getitem__(self, key: str) -> Residual:

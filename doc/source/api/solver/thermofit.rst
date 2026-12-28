@@ -196,6 +196,12 @@ ThermoFitProperty
    :members:
    :exclude-members: model_config
 
+DataSetQuote
+------------
+.. autoclass:: simu.core.solver.thermofit.config.DataSetQuote
+   :members:
+   :exclude-members: model_config
+
 Reporting
 =========
 ThermoFitReport

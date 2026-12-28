@@ -5,7 +5,7 @@ the building blocks of a :class:`~simu.ThermoFrame` function object."""
 # stdlib modules
 from abc import ABC, abstractmethod
 from collections.abc import Sequence, MutableSequence
-from typing import Any, Type, TypeVar
+from typing import Any
 
 # internal modules
 from ..utilities.quantity import Quantity
@@ -81,17 +81,6 @@ class ThermoContribution(ABC):
         :param res: A dictionary with already calculated properties that is to
           be supplemented by the properties calculated in this contribution.
           The values of the dictionaries are of type ``casadi.SX``.
-        :param bounds: A dictionary including properties of which the base_unit
-          magnitude must stay positive. Solvers can use this information to
-          stay within the mathematical domain of the model.
-          By convention, if the property is also a result, the same name shall
-          be used, and it is not a problem if prior entries are over-written.
-          For instance multiple contributions will not allow negative ``T``,
-          and all of them shall declare this, as they cannot rely on the others
-          being used in the same model.
-        :param par: A dictionary with parameters for this contribution. This
-          dictionary can be nested. All values are scalar symbols of type
-          ``casadi.SX``.
 
         .. todo::
 
@@ -226,15 +215,12 @@ class ThermoContribution(ABC):
 
 
 
-all_contributions : list[Type[ThermoContribution]] = []
+all_contributions : list[type[ThermoContribution]] = []
 """List of all contributions that are registered via 
 :func:`registered_contribution`"""
 
 
-T = TypeVar("T", bound=ThermoContribution)
-
-
-def registered_contribution(cls: Type[T]) -> Type[T]:
+def registered_contribution[T: ThermoContribution](cls: type[T]) -> type[T]:
     """A class decorator to be applied to :class:`simu.ThermoContribution`.
     All classes registered this way can be received as the list
     ``simu.all_contributions``.
