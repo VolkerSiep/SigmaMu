@@ -46,7 +46,7 @@ class SteamGeneration(AModel):
         with self.ha("condenser", TotalCondenser) as unit:
             unit.mcm(steam_in=m["s7"], cond_in=m["c7"], outlet=m["c8"])
 
-        # distribute duty for given vapour fraction
+        # distribute duty for given vapor fraction
         res = q_superheater + q_boiler - self.pa["total_duty"]
         self.ra("total_duty", res, "MW")
 

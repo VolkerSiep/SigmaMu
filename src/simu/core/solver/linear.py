@@ -78,7 +78,9 @@ class ScaledLinearSparseSolver:
         s_x = 1
         # scale system if demanded
         if self.config.num_scale:
-            matrix, s_r, s_x = self._scale(matrix)
+            matrix, s_r, s_x = scale_system(
+                matrix, self.config.num_scale, self.config.norm_tol
+            )
             rhs = rhs / s_r
 
         if norm(rhs) == 0.0:
@@ -106,24 +108,29 @@ class ScaledLinearSparseSolver:
         msg = f"Linear solver error, remaining error norm: {error:.3g}"
         raise RuntimeError(msg)
 
-    def _scale(self, matrix: csr_array):
-        total_col_norms = 1
-        total_row_norms = 1
-        size = matrix.shape[0]
-        for i in range(self.config.num_scale):
-            col_norms = np.sqrt(matrix.power(2).sum(axis=0))
-            col_norms[col_norms == 0] = 1.0
-            total_col_norms *= col_norms
-            matrix = matrix @ diags(1.0 / col_norms)
 
-            row_norms = np.sqrt(matrix.power(2).sum(axis=1))
-            row_norms[row_norms == 0] = 1.0
-            total_row_norms *= row_norms
-            matrix = (matrix.T @ diags(1.0 / row_norms)).T
-            residual = 0.5 * (_scale_error(row_norms) + _scale_error(col_norms))
-            if residual < self.config.norm_tol * size:
-                break
-        return matrix, total_row_norms, total_col_norms
+def scale_system(
+        matrix: csr_array,
+        num_scale: int = 5,
+        norm_tol: float = 1e-4
+) -> tuple[csr_array, NDArray, NDArray]:
+    total_col_norms = 1
+    total_row_norms = 1
+    size = max(matrix.shape)
+    for i in range(num_scale):
+        col_norms = np.sqrt(matrix.power(2).sum(axis=0))
+        col_norms[col_norms == 0] = 1.0
+        total_col_norms *= col_norms
+        matrix = matrix @ diags(1.0 / col_norms)
+
+        row_norms = np.sqrt(matrix.power(2).sum(axis=1))
+        row_norms[row_norms == 0] = 1.0
+        total_row_norms *= row_norms
+        matrix = (matrix.T @ diags(1.0 / row_norms)).T
+        residual = 0.5 * (_scale_error(row_norms) + _scale_error(col_norms))
+        if residual < norm_tol * size:
+            break
+    return matrix, total_row_norms, total_col_norms
 
 
 class NumpySolver:

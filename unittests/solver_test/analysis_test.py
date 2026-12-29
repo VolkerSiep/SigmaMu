@@ -59,7 +59,7 @@ def test_system(model, rank, free, dependent, sparse):
 
 @mark.parametrize("sparse", [False, True])
 @mark.parametrize("shape", [(0, 0), (0, 3), (4, 0), (2, 5)])
-def test_zero_system(shape, sparse):
+def test_zero_system(shape: tuple[int, int], sparse: bool):
     rank, left, right = _analyse_matrix(csr_array(shape), None, sparse)
     assert rank == 0
     assert_allclose(left, np.ones(shape[0]))
@@ -79,7 +79,7 @@ def test_unconstrained_flow():
 
 
 @mark.parametrize("sparse", [False, True])
-def test_multiple_dependencies(sparse):
+def test_multiple_dependencies(sparse: bool):
     matrix = csr_array(np.kron(np.eye(5), [[1., 2.], [1., 2.]]))
     rank, left, right = _analyse_matrix(matrix, None, sparse)
     assert rank == 5
@@ -129,4 +129,4 @@ def test_invalid_input():
     with raises(ValueError, match="finite"):
         _analyse_matrix(csr_array([[np.nan]]), None, False)
     with raises(ValueError, match="rtol"):
-        analyse_system(NumericHandler(Source.top()), rtol=-1)
+        analyse_system(NumericHandler(Source.top()), rel_tol=-1)

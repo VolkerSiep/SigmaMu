@@ -11,6 +11,7 @@ from ..numeric import NumericHandler
 from ..numeric.keys import NHKeys
 from ..utilities.qfunction import QFunction
 from ..utilities.quantity import jacobian
+from .linear import scale_system
 
 
 @dataclass
@@ -33,21 +34,28 @@ class SystemAnalysis:
         """Number of independent dependencies among the residuals."""
         return len(self.residual_weights) - self.rank
 
+    def state_candidates(self, threshold=1e-7) -> Mapping[str, float]:
+        return {n: v for n, v in self.state_weights.items() if v > threshold}
+
+    def residual_candidates(self, threshold=1e-7) -> Mapping[str, float]:
+        return {n: v for n, v in self.residual_weights.items() if v > threshold}
+
+
 
 def analyse_system(
-        model: NumericHandler, *, rtol: float | None = None,
+        model: NumericHandler, *, rel_tol: float | None = None,
         sparse: bool = False
 ) -> SystemAnalysis:
-    """Analyse the normalised residual Jacobian at the model's initial state.
+    """Analyze the normalized residual Jacobian at the model's initial state.
 
     This does not construct a solver or change the model. It can therefore
     also be used for non-square models.
 
     :param model: Numeric handler of the model to inspect.
-    :param rtol: Singular values at or below this fraction of the largest
+    :param rel_tol: Singular values at or below this fraction of the largest
         singular value count as zero. Defaults to machine precision times
         the larger matrix dimension.
-    :param sparse: Use a partial SVD with sparse factorisation. Intended
+    :param sparse: Use a partial SVD with sparse factorization. Intended
         for large systems with few dependencies or free directions.
     :return: Numerical rank and named weights in descending order. Weights
         are the diagonal entries of the orthogonal null space projectors.
@@ -60,9 +68,10 @@ def analyse_system(
         r = model.sym_res[NHKeys.VECTORS][NHKeys.RESIDUALS]
         function = QFunction(model.sym_args, {"jac": jacobian(r, x)})
         matrix = csr_array(function(model.arguments)["jac"].m.sparse())
+        matrix = scale_system(matrix)[0]
     else:
         matrix = csr_array((len(residuals), len(states)))
-    rank, left, right = _analyse_matrix(matrix, rtol, sparse)
+    rank, left, right = _analyse_matrix(matrix, rel_tol, sparse)
 
     def weights(names: Sequence[str], values: NDArray) -> dict[str, float]:
         pairs = zip(names, map(float, values), strict=True)
@@ -74,23 +83,23 @@ def analyse_system(
 
 
 def _analyse_matrix(
-        matrix: csr_array, rtol: float | None, sparse: bool
+        matrix: csr_array, rel_tol: float | None, sparse: bool
 ) -> tuple[int, NDArray, NDArray]:
     m, n = matrix.shape
-    if rtol is not None and not 0 < rtol < 1:
+    if rel_tol is not None and not 0 < rel_tol < 1:
         raise ValueError("rtol must be between zero and one")
     if not np.isfinite(matrix.data).all():
         raise ValueError("The system matrix contains non-finite values")
     if not matrix.data.any():
         return 0, np.ones(m), np.ones(n)
 
-    if rtol is None:
-        rtol = max(m, n) * np.finfo(float).eps
+    if rel_tol is None:
+        rel_tol = max(m, n) * np.finfo(float).eps
     matrix = matrix.astype(float, copy=True)
     matrix.data /= np.max(np.abs(matrix.data))
     if sparse and min(m, n) > 1:
         try:
-            return _sparse_analysis(matrix, rtol)
+            return _sparse_analysis(matrix, rel_tol)
         except (ArpackError, np.linalg.LinAlgError):
             # A repeated singular value can exhaust the iterative search.
             # Limit automatic dense retries to 8 MB of matrix entries.
@@ -98,7 +107,7 @@ def _analyse_matrix(
                 raise
 
     u, s, vh = np.linalg.svd(matrix.toarray(), full_matrices=False)
-    rank = int(np.count_nonzero(s > rtol * s[0]))
+    rank = int(np.count_nonzero(s > rel_tol * s[0]))
 
     def complement(basis: NDArray) -> NDArray:
         # The thin SVD omits the extra null vectors of a rectangular matrix.
