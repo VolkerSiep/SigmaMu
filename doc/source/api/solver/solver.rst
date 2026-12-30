@@ -6,7 +6,7 @@ The following are classes to generally describe the solvers that are part of |Si
 .. toctree::
    :maxdepth: 2
 
-   simulationsolver
+   simulation_solver
    thermofit
    thermostate
-   linearsolvers
+   linear_solvers

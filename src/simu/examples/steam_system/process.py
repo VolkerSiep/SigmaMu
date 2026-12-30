@@ -3,10 +3,10 @@
 
 from simu import AModel
 
-from thermo import hp_condensate, hp_steam, lp_condensate, lp_steam
-from models.heat_exchanger import Boiler, SuperHeater, TotalCondenser
-from models.drum import SteamDrum
-from models.turbine import Turbine
+from simu.examples.steam_system.thermo import hp_condensate, hp_steam, lp_condensate, lp_steam
+from simu.examples.steam_system.models.heat_exchanger import Boiler, SuperHeater, TotalCondenser
+from simu.examples.steam_system.models.drum import SteamDrum
+from simu.examples.steam_system.models.turbine import Turbine
 
 
 class SteamGeneration(AModel):

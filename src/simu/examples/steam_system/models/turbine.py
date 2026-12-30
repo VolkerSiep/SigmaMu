@@ -2,8 +2,8 @@
 *Modeling a small steam generation with a turbine*"""
 
 from simu import AModel
-from models.vle import VLE
-from models.species_balance import SpeciesBalance
+from simu.examples.steam_system.models.vle import VLE
+from simu.examples.steam_system.models.species_balance import SpeciesBalance
 
 
 class PartialCondensation(AModel):

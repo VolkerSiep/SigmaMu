@@ -43,8 +43,10 @@ class SystemAnalysis:
 
 
 def analyse_system(
-        model: NumericHandler, *, rel_tol: float | None = None,
-        sparse: bool = False
+        model: NumericHandler, *,
+        rel_tol: float | None = None,
+        sparse: bool = False,
+        scale: bool = True
 ) -> SystemAnalysis:
     """Analyze the normalized residual Jacobian at the model's initial state.
 
@@ -57,6 +59,9 @@ def analyse_system(
         the larger matrix dimension.
     :param sparse: Use a partial SVD with sparse factorization. Intended
         for large systems with few dependencies or free directions.
+    :param scale: Scale the rows and columns of the system iteratively to
+        normalize column and row norms, hereby compensating the effect of
+        uneven variable and residual scaling.
     :return: Numerical rank and named weights in descending order. Weights
         are the diagonal entries of the orthogonal null space projectors.
         They lie between zero and one and sum to the respective nullity.
@@ -68,7 +73,8 @@ def analyse_system(
         r = model.sym_res[NHKeys.VECTORS][NHKeys.RESIDUALS]
         function = QFunction(model.sym_args, {"jac": jacobian(r, x)})
         matrix = csr_array(function(model.arguments)["jac"].m.sparse())
-        matrix = scale_system(matrix)[0]
+        if scale:
+            matrix = scale_system(matrix)[0]
     else:
         matrix = csr_array((len(residuals), len(states)))
     rank, left, right = _analyse_matrix(matrix, rel_tol, sparse)

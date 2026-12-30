@@ -117,7 +117,7 @@ mathjax4_config = {
         "macros": {
             "emul": r'{\stackrel{E}{\cdot}}',
             "vec": [r'{\mathbf{\boldsymbol{#1}}}', 1],
-
+            "T": r'{^\mathrm{T}}',
             "standard": r'{\unicode{x29b5}}',
             "pade": [r"\left .\frac{\partial #1}{\partial #2} \right |_{#3}", 3]
         }

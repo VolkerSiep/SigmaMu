@@ -3,8 +3,8 @@
 
 from simu import AModel
 
-from models.species_balance import SpeciesBalance
-from models.vle import VLE
+from simu.examples.steam_system.models.species_balance import SpeciesBalance
+from simu.examples.steam_system.models.vle import VLE
 
 
 class Boiler(AModel):

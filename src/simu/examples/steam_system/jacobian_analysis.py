@@ -1,5 +1,5 @@
 from simu import NumericHandler, analyse_system
-from process import SteamGeneration
+from simu.examples.steam_system.process import SteamGeneration
 
 class FaultySteamGeneration(SteamGeneration):
     def interface(self):
@@ -21,7 +21,7 @@ def main():
     analysis = analyse_system(numeric)
     print(f"Nullity of Residuals for faulty model: {analysis.residual_nullity}")
     print("Dependent residuals")
-    print(analysis.residual_candidates())
+
 
 if __name__ == "__main__":
     main()
