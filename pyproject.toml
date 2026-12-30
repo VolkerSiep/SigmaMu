@@ -35,7 +35,7 @@ Repository = "https://github.com/VolkerSiep/SigmaMu.git"
 Issues = "https://github.com/VolkerSiep/SigmaMu/issues"
 Changelog = "https://sigmamu.readthedocs.io/en/latest/release_notes.html"
 
-[project.optional-dependencies]
+[dependency-groups]
 doc = [
     "Sphinx",
     "sphinxcontrib-bibtex",
@@ -59,18 +59,9 @@ test = [
 ]
 
 dev = [
-    "matplotlib",
-    "pytest",
-    "pytest-doctestplus",
-    "pytest-cov",
-    "build",
-    "twine",
-    "Sphinx",
-    "sphinxcontrib-bibtex",
-    "sphinx-copybutton",
-    "setuptools",
-    "wheel",
-    "pandas",
+    {include-group = "doc"},
+    {include-group = "dist"},
+    {include-group = "test"},
     "pandas-stubs",
     "scipy-stubs",
     "doc-utils",
@@ -103,13 +94,13 @@ norecursedirs =  [
     "src/simu/examples",
 ]
 
-#[tool.coverage.run]
-#branch = true
-#omit = [
-#    "src/simu/examples/**",
-#    "**/__init__.py"
-#]
-#
-#[tool.coverage.report]
-#skip_covered = true
+[tool.coverage.run]
+branch = true
+omit = [
+    "src/simu/examples/**",
+    "**/__init__.py"
+]
+
+[tool.coverage.report]
+skip_covered = true
 
