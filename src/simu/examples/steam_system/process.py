@@ -3,10 +3,10 @@
 
 from simu import AModel
 
-from thermo import hp_condensate, hp_steam, lp_condensate, lp_steam
-from models.heat_exchanger import Boiler, SuperHeater, TotalCondenser
-from models.drum import SteamDrum
-from models.turbine import Turbine
+from simu.examples.steam_system.thermo import hp_condensate, hp_steam, lp_condensate, lp_steam
+from simu.examples.steam_system.models.heat_exchanger import Boiler, SuperHeater, TotalCondenser
+from simu.examples.steam_system.models.drum import SteamDrum
+from simu.examples.steam_system.models.turbine import Turbine
 
 
 class SteamGeneration(AModel):
@@ -46,7 +46,7 @@ class SteamGeneration(AModel):
         with self.ha("condenser", TotalCondenser) as unit:
             unit.mcm(steam_in=m["s7"], cond_in=m["c7"], outlet=m["c8"])
 
-        # distribute duty for given vapour fraction
+        # distribute duty for given vapor fraction
         res = q_superheater + q_boiler - self.pa["total_duty"]
         self.ra("total_duty", res, "MW")
 
