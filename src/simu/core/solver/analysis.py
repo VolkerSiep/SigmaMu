@@ -14,6 +14,8 @@ from ..utilities.quantity import jacobian
 from .linear import scale_system
 
 
+MAX_DENSE_ANALYSIS = 1_000_000
+
 @dataclass
 class SystemAnalysis:
     """Local rank and participation in the two null spaces of the Jacobian."""
@@ -93,7 +95,7 @@ def _analyse_matrix(
 ) -> tuple[int, NDArray, NDArray]:
     m, n = matrix.shape
     if rel_tol is not None and not 0 < rel_tol < 1:
-        raise ValueError("rtol must be between zero and one")
+        raise ValueError("rel_tol must be between zero and one")
     if not np.isfinite(matrix.data).all():
         raise ValueError("The system matrix contains non-finite values")
     if not matrix.data.any():
@@ -109,7 +111,7 @@ def _analyse_matrix(
         except (ArpackError, np.linalg.LinAlgError):
             # A repeated singular value can exhaust the iterative search.
             # Limit automatic dense retries to 8 MB of matrix entries.
-            if m * n > 1_000_000:
+            if m * n > MAX_DENSE_ANALYSIS:
                 raise
 
     u, s, vh = np.linalg.svd(matrix.toarray(), full_matrices=False)

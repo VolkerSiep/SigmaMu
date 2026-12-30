@@ -94,13 +94,13 @@ norecursedirs =  [
     "src/simu/examples",
 ]
 
-#[tool.coverage.run]
-#branch = true
-#omit = [
-#    "src/simu/examples/**",
-#    "**/__init__.py"
-#]
-#
-#[tool.coverage.report]
-#skip_covered = true
+[tool.coverage.run]
+branch = true
+omit = [
+    "src/simu/examples/**",
+    "**/__init__.py"
+]
+
+[tool.coverage.report]
+skip_covered = true
 
