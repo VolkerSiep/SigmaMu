@@ -1666,10 +1666,11 @@ dependencies = [
     { name = "scipy" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
 dev = [
     { name = "build" },
     { name = "doc-utils" },
+    { name = "docutils" },
     { name = "matplotlib" },
     { name = "pandas" },
     { name = "pandas-stubs" },
@@ -1707,43 +1708,53 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "build", marker = "extra == 'dev'" },
-    { name = "build", marker = "extra == 'dist'" },
     { name = "casadi" },
-    { name = "doc-utils", marker = "extra == 'dev'" },
-    { name = "docutils", marker = "extra == 'doc'" },
-    { name = "matplotlib", marker = "extra == 'dev'" },
-    { name = "matplotlib", marker = "extra == 'doc'" },
     { name = "numpy" },
-    { name = "pandas", marker = "extra == 'dev'" },
-    { name = "pandas", marker = "extra == 'doc'" },
-    { name = "pandas-stubs", marker = "extra == 'dev'" },
     { name = "pint" },
     { name = "pydantic" },
-    { name = "pytest", marker = "extra == 'dev'" },
-    { name = "pytest", marker = "extra == 'test'" },
-    { name = "pytest-cov", marker = "extra == 'dev'" },
-    { name = "pytest-cov", marker = "extra == 'test'" },
-    { name = "pytest-doctestplus", marker = "extra == 'dev'" },
-    { name = "pytest-doctestplus", marker = "extra == 'test'" },
     { name = "pyyaml" },
     { name = "scipy" },
-    { name = "scipy-stubs", marker = "extra == 'dev'" },
-    { name = "setuptools", marker = "extra == 'dev'" },
-    { name = "setuptools", marker = "extra == 'dist'" },
-    { name = "sphinx", marker = "extra == 'dev'" },
-    { name = "sphinx", marker = "extra == 'doc'" },
-    { name = "sphinx-copybutton", marker = "extra == 'dev'" },
-    { name = "sphinx-copybutton", marker = "extra == 'doc'" },
-    { name = "sphinxcontrib-bibtex", marker = "extra == 'dev'" },
-    { name = "sphinxcontrib-bibtex", marker = "extra == 'doc'" },
-    { name = "twine", marker = "extra == 'dev'" },
-    { name = "twine", marker = "extra == 'dist'" },
-    { name = "types-docutils", marker = "extra == 'dev'" },
-    { name = "wheel", marker = "extra == 'dev'" },
-    { name = "wheel", marker = "extra == 'dist'" },
 ]
-provides-extras = ["doc", "dist", "test", "dev"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "build" },
+    { name = "doc-utils" },
+    { name = "docutils" },
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "pandas-stubs" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-doctestplus" },
+    { name = "scipy-stubs" },
+    { name = "setuptools" },
+    { name = "sphinx" },
+    { name = "sphinx-copybutton" },
+    { name = "sphinxcontrib-bibtex" },
+    { name = "twine" },
+    { name = "types-docutils" },
+    { name = "wheel" },
+]
+dist = [
+    { name = "build" },
+    { name = "setuptools" },
+    { name = "twine" },
+    { name = "wheel" },
+]
+doc = [
+    { name = "docutils" },
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "sphinx" },
+    { name = "sphinx-copybutton" },
+    { name = "sphinxcontrib-bibtex" },
+]
+test = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-doctestplus" },
+]
 
 [[package]]
 name = "snowballstemmer"
