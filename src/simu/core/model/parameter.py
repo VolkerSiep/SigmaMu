@@ -1,6 +1,5 @@
 """This module implements functionality related to parameter handling"""
 
-from typing import Optional
 from collections.abc import Mapping, Iterable, Iterator
 from pint.registry import Quantity as QtyType
 
@@ -43,8 +42,8 @@ class ParameterHandler(Mapping[str, QtyType]):
 
     def define(
             self, name: str,
-            value: Optional[float] = None,
-            unit: Optional[str] = "dimless"
+            value: float | None = None,
+            unit: str = "dimless"
     ) :
         """Define a parameter from within the :meth:`simu.Model.interface`
         method."""
@@ -58,25 +57,6 @@ class ParameterHandler(Mapping[str, QtyType]):
             # these have default values and don't need to be provided
             self.__values[name] = Quantity(float(value), unit)
 
-    def static(
-            self, name: str,
-            value: float,
-            unit: Optional[str] = "dimless"
-    ) -> SymbolQuantity:
-        """Define a static parameter over all instances of the associated
-        model."""
-        if name in self.__static_used_names:
-            raise KeyError(f"Static Parameter '{name}' already defined")
-        full_name = f"{self.__static_id}/{name}"
-        cls = ParameterHandler
-        if full_name not in cls.static_parameters:
-            result = SymbolQuantity(name, unit)
-            cls.static_parameters[full_name] = result
-            cls.static_values[full_name] = Quantity(value, unit)
-            return result
-        else:
-            return cls.static_parameters[full_name]
-
     def __enter__(self):
         return self
 
@@ -87,18 +67,6 @@ class ParameterHandler(Mapping[str, QtyType]):
         """Return the symbol of a defined parameter. This is to be used within
         the :meth:`simu.Model.define` method."""
         return self.__params[name]
-
-    def get_static(self, name: str) -> QtyType:
-        """Return a static parameter of given name"""
-        cls = ParameterHandler
-        full_name = f"{self.__static_id}/{name}"
-        return cls.static_parameters[full_name]
-
-    def static_names(self) -> Iterable[str]:
-        """An iterator over all names of defined static parameters"""
-        params = ParameterHandler.static_parameters
-        prefix = f"{self.__static_id}/"
-        return filter(lambda key: key.startswith(prefix), params.keys())
 
     def create_proxy(self) -> ParameterProxy:
         """Create a proxy object for configuration in hierarchy context"""

@@ -128,5 +128,5 @@ def test_relative_tolerance(sparse):
 def test_invalid_input():
     with raises(ValueError, match="finite"):
         _analyse_matrix(csr_array([[np.nan]]), None, False)
-    with raises(ValueError, match="rtol"):
+    with raises(ValueError, match="rel_tol"):
         analyse_system(NumericHandler(Source.top()), rel_tol=-1)
