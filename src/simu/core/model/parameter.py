@@ -1,6 +1,6 @@
 """This module implements functionality related to parameter handling"""
 
-from collections.abc import Mapping, Iterable, Iterator
+from collections.abc import Mapping, Iterator
 from pint.registry import Quantity as QtyType
 
 from ..utilities.quantity import Quantity, SymbolQuantity
@@ -28,11 +28,10 @@ class ParameterHandler(Mapping[str, QtyType]):
     static_parameters: MutMap[QtyType] = {}
     static_values: MutMap[QtyType] = {}
 
-    def __init__(self, static_id: str):
+    def __init__(self):
         self.__params: MutMap[QtyType] = {}
         self.__values: MutMap[QtyType] = {}
         self.__static_used_names: set[str] = set()
-        self.__static_id = static_id
 
     def __len__(self) -> int:
         return len(self.__params)
