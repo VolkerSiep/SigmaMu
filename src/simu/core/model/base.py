@@ -48,13 +48,13 @@ class Model(ABC):
 
     def __init__(self):
         """The constructor is parameterless but still needs to be called by the
-         subclass constructors (if implemented) to initialise the object.
+         subclass constructors (if implemented) to initialize the object.
          Defining a constructor for the subclasses can be useful to pass custom
          data into the model.
          """
         super().__init__()
-        self.__proxy = None
-        self.parameters = ParameterHandler(self.cls_name)
+        self.__proxy: ModelProxy | None = None
+        self.parameters = ParameterHandler()
         self.properties = PropertyHandler()
         self.materials = MaterialHandler()
         self.hierarchy = HierarchyHandler(self)
@@ -140,7 +140,7 @@ class Model(ABC):
         calculate the property ``area``.
         """
 
-    # following the two methods finalise and create_proxy for explicit use,
+    # following the two methods finalize and create_proxy for explicit use,
     # if the context manager is not used.
 
     def create_proxy(self, name: str = "model") -> ModelProxy:
@@ -148,25 +148,6 @@ class Model(ABC):
         is the instance variant of the :meth:`proxy` class method.
         """
         return ModelProxy(self, name)
-
-    @classmethod
-    @property
-    def cls_name(cls) -> str:
-        """The name of the derived class with module path for hopefully
-        unique identification.
-
-        This method is mainly used to uniquely name static parameters of
-        a model.
-
-        :return: The name of the class with the module path
-        :rtype: str
-        """
-        module_name = cls.__module__
-        cls_name = cls.__name__
-        if module_name == "__main__":
-            return f"{cls_name}"
-        else:
-            return f"{module_name}.{cls_name}"
 
 
 class ModelProxy:

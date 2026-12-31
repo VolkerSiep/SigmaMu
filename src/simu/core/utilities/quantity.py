@@ -107,6 +107,8 @@ class Quantity(_Q):
     def __rpow__(self, other) -> Quantity:
         return super().__rpow__(other)
 
+    def __format__(self, spec: str) -> str:
+        return super().__format__(spec)
 
 # write back class, so it's used as result of quantity operations
 unit_registry.Quantity = Quantity
