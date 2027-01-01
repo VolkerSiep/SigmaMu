@@ -83,7 +83,6 @@ class AModel(Model, ABC):
     ============ ==============================================================
     pa           :attr:`parameters <simu.Model.parameters>`
     pad          :meth:`parameters.define <parameter.ParameterHandler.define>`
-    pas          :meth:`parameters.static <parameter.ParameterHandler.static>`
     pr           :attr:`properties <simu.Model.properties>`
     prd          :meth:`properties.declare <property.PropertyHandler.declare>`
     h            :attr:`hierarchy <simu.Model.hierarchy>`

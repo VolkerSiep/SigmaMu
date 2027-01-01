@@ -23,7 +23,7 @@ def fetch_data(
     """
     def fetch(proxy: ModelProxy, path: list[str]):
         result: NestedMutMap[Quantity] = callback(proxy)
-        for name, child in proxy.hierarchy.handler.items():
+        for name, child in proxy.hierarchy.items():
             if name in result:
                 context = ".".join(path)
                 msg = f"Child model / {type_name} name clash:" \
@@ -40,7 +40,7 @@ def fetch_data(
 def traverse_models(self, model: ModelProxy, callback: TraverserCallback):
     """Drill recursively into child modules to perform some action."""
     callback(model)
-    for proxy in model.hierarchy.handler.values():
+    for proxy in model.hierarchy.values():
         self.traverse_models(proxy, callback)
 
 
@@ -49,7 +49,7 @@ def fetch_thermo_stores(model: ModelProxy) -> set[ThermoParameterStore]:
     children."""
     result = {m.definition.store
               for m in model.materials.handler.values()}
-    for proxy in model.hierarchy.handler.values():
+    for proxy in model.hierarchy.values():
         result |= fetch_thermo_stores(proxy)
     return result
 

@@ -1,13 +1,12 @@
 from collections.abc import Mapping
-from abc import ABC
 
 from pint.registry import Quantity as QtyType
 
+from ..utilities.structures import ReadOnlyMap
 from ..utilities.quantity import Quantity
 
 
-class BoundProxy(ABC, Mapping[str, QtyType]):
-    """A map of quantities, interpreted as variables to stay positive"""
+class BoundProxy(ReadOnlyMap[QtyType]): pass
 
 
 class BoundHandler(BoundProxy):
@@ -26,7 +25,7 @@ class BoundHandler(BoundProxy):
         solver in order to keep a feasible vector of independent variables.
 
         It is also generally not a good idea to impose bounds that are based on
-        the expected range for a solved model, as a solver might need to step
+        the expected range for a solved model. A solver might need to step
         through values that are not physically reasonable but yet within the
         model domain.
 
@@ -41,8 +40,6 @@ class BoundHandler(BoundProxy):
     A **bad** example is using these bounds to keep a temperature value between
     a lower and an upper limit.
     """
-    def __init__(self):
-        self.__bounds = {}
 
     def add(self, name: str, bound: QtyType):
         """Add a quantity to the bound handler to signal the solver that its
@@ -67,20 +64,12 @@ class BoundHandler(BoundProxy):
         >>> print(f"{handler['T2']}")
         (T-31.4159) delta_degree_Celsius
         """
-        if name in self.__bounds:
+        if name in self._entries:
             raise KeyError(f"Bound {name} already defined")
 
         # eliminate impact of offset in units like degC and barg
-        self.__bounds[name] = bound - Quantity(0.0, bound.units)
+        self._entries[name] = bound - Quantity(0.0, bound.units)
 
-    def __getitem__(self, key: str):
-        return self.__bounds[key]
-
-    def __len__(self):
-        return len(self.__bounds)
-
-    def __iter__(self):
-        return iter(self.__bounds)
 
     def create_proxy(self) -> BoundProxy:
         """Create a proxy object"""

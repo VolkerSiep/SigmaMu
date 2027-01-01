@@ -5,12 +5,22 @@ levels, while relying to maximal degree on standard python structures.
 # stdlib
 from re import escape, split
 from collections import Counter
-from collections.abc import Mapping, Callable, Sequence
+from collections.abc import Mapping, Callable, Sequence, Iterator
 
 # internal modules
 from .types import NestedMap, MutMap, Map, NestedMutMap
 
 FLATTEN_SEPARATOR = "/"  # separator when (un-)flattening dictionaries
+
+
+class ReadOnlyMap[T](Mapping[str, T]):
+    """A readonly map of objects"""
+    def __init__(self):
+        self._entries : dict[str, T] = {}
+
+    def __getitem__(self, key: str) -> T: return self._entries[key]
+    def __len__(self) -> int: return len(self._entries)
+    def __iter__(self) -> Iterator[str]: return iter(self._entries)
 
 
 class MCounter(Counter):

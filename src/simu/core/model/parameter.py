@@ -21,17 +21,18 @@ class ParameterHandler(Mapping[str, QtyType]):
 
     During :meth:`simu.Model.define` checks that all required symbols (the ones
     without default values) are connected. It keeps track of the non-connected
-    and static parameters, as they will need to be used as arguments for the
-    overall model function.
+    parameters, as they will need to be used as arguments for the overall model
+    function.
     """
-
-    static_parameters: MutMap[QtyType] = {}
-    static_values: MutMap[QtyType] = {}
 
     def __init__(self):
         self.__params: MutMap[QtyType] = {}
         self.__values: MutMap[QtyType] = {}
-        self.__static_used_names: set[str] = set()
+
+    def __getitem__(self, name: str) -> QtyType:
+        """Return the symbol of a defined parameter. This is to be used within
+        the :meth:`simu.Model.define` method."""
+        return self.__params[name]
 
     def __len__(self) -> int:
         return len(self.__params)
@@ -62,11 +63,6 @@ class ParameterHandler(Mapping[str, QtyType]):
     def __exit__(self, exc_type, exc_val, exc_tb):
         return
 
-    def __getitem__(self, name: str) -> QtyType:
-        """Return the symbol of a defined parameter. This is to be used within
-        the :meth:`simu.Model.define` method."""
-        return self.__params[name]
-
     def create_proxy(self) -> ParameterProxy:
         """Create a proxy object for configuration in hierarchy context"""
         return ParameterProxy(self, self.__params, self.__values)
@@ -77,8 +73,11 @@ class ParameterProxy(Mapping[str, QtyType]):
     :class:`~simu.core.model.parameter.ParameterHandler` to configure the
     parameter connections from the parent context."""
 
-    def __init__(self, handler: ParameterHandler,
-                 params: MutMap[QtyType], values: MutMap[QtyType]):
+    def __init__(
+            self, handler: ParameterHandler,
+            params: MutMap[QtyType],
+            values: MutMap[QtyType]
+    ):
         self.__handler = handler
         self.__model_name = "N/A"
 

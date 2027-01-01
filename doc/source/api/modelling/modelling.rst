@@ -12,5 +12,6 @@ This group of classes are used to define the actual process models.
    residuals
    bounds
    materials
+   variables
    hierarchy
    numeric

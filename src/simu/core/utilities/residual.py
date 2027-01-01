@@ -49,16 +49,19 @@ class Residual:
 
 
 class ResidualProxy(Mapping[str, Residual]):
-    """This is just a dictionary, mapping the names (*str*) to the
+    """This is just a read-only dictionary, mapping the names (*str*) to the
     :class:`Residual` objects"""
+    def __init__(self):
+        self._residuals = {}
+
+    def __getitem__(self, key: str) -> Residual: return self._residuals[key]
+    def __len__(self) -> int: return len(self._residuals)
+    def __iter__(self) -> Iterator[str]: return iter(self._residuals)
 
 
 class ResidualHandler(ResidualProxy):
     """This class, being instantiated as the :attr:`simu.Model.residuals`
     attribute, allows to define residuals, i.e. process constraints."""
-
-    def __init__(self):
-        self.__residuals = {}
 
     def add(self, name: str, residual: Quantity,
             tol_unit: str, tol: float = 1e-7):
@@ -75,22 +78,11 @@ class ResidualHandler(ResidualProxy):
           typically characterized by ``kg/h``, while a lab scale experiment
           can operate with ``g/h``.
         """
-        if name in self.__residuals:
+        if name in self._residuals:
             raise KeyError(f"Residual {name} already defined")
-        self.__residuals[name] = Residual(
+        self._residuals[name] = Residual(
             residual,
             Quantity(ca.DM(tol), tol_unit)
         )
 
-    def __getitem__(self, key: str) -> Residual:
-        return self.__residuals[key]
-
-    def __len__(self) -> int:
-        return len(self.__residuals)
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self.__residuals)
-
-    def create_proxy(self) -> ResidualProxy:
-        """Create a proxy object"""
-        return self
+    def create_proxy(self) -> ResidualProxy: return self

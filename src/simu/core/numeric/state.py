@@ -98,7 +98,7 @@ class StateHandler:
 
             # traverse down into model hierarchy
             assert isinstance(state_part, Mapping)
-            for name, proxy in model.hierarchy.handler.items():
+            for name, proxy in model.hierarchy.items():
                 all_names.add(name)
                 new_path = _make_new_path(path, name)
                 new_part = state_part.get(name, {})
@@ -140,7 +140,7 @@ class StateHandler:
 
         def traverse(model: ModelProxy, states: NestedMap[float] | float):
             fetch_retain_initial_state(model, states)
-            for name, proxy in model.hierarchy.handler.items():
+            for name, proxy in model.hierarchy.items():
                 assert isinstance(states, Mapping)
                 if name in states:
                     traverse(proxy, states[name])

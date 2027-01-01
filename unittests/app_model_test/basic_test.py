@@ -6,7 +6,7 @@ def test_create_species_balance(species_balance_example_model):
 
 def test_species_balance(species_balance_example_model_stub):
     model = species_balance_example_model_stub.top()
-    bal = model.hierarchy.handler["n_bal"]
+    bal = model.hierarchy["n_bal"]
     res = {name: expr.value.m for name, expr in bal.residuals.items()}
     assert_reproduction(res)
 
